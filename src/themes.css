@@ -1,0 +1,97 @@
+:root {
+  --app-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --app-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --app-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --app-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --border-width: 2.5px;
+}
+
+/* Thème officiel Extra Roll : Jaune œuf, coquille crème, rouge stop & œuf d'or */
+:root[data-theme='extra-roll'] {
+  color-scheme: light;
+  --canvas: #FFE580;
+  --canvas-accent: #FFC72C;
+  --surface: #FFFDF5;
+  --panel: #FFF4CC;
+  --panel-alt: #FFEBA0;
+  --ink: #241C15;
+  --muted: #6C5845;
+  --line: #241C15;
+  --line-soft: rgba(36, 28, 21, 0.16);
+  --accent: #E53935;
+  --accent-strong: #C62828;
+  --accent-ink: #FFFDF5;
+  --gold: #F59E0B;
+  --gold-bright: #FFD43B;
+  --gold-deep: #B45309;
+  --gold-surface: #FFF6D1;
+  --safe: #2E7D32;
+  --safe-bg: #E8F5E9;
+  --warm: #EF6C00;
+  --warm-bg: #FFF3E0;
+  --danger: #D32F2F;
+  --danger-bg: #FFEBEE;
+  --shadow-card: 0 4px 0 #241C15;
+  --shadow-soft: 0 2px 0 rgba(36, 28, 21, 0.2);
+}
+
+/* Thème sombre : Poêle de Nuit */
+:root[data-theme='poele-nuit'] {
+  color-scheme: dark;
+  --canvas: #1B1612;
+  --canvas-accent: #261E18;
+  --surface: #28211B;
+  --panel: #332A22;
+  --panel-alt: #3E3329;
+  --ink: #FFF8E7;
+  --muted: #CBBBA6;
+  --line: #FFC72C;
+  --line-soft: rgba(255, 199, 44, 0.22);
+  --accent: #FF5247;
+  --accent-strong: #E53935;
+  --accent-ink: #FFFDF5;
+  --gold: #FFD43B;
+  --gold-bright: #FFE680;
+  --gold-deep: #F59E0B;
+  --gold-surface: #3D3117;
+  --safe: #66BB6A;
+  --safe-bg: #1F3323;
+  --warm: #FFA726;
+  --warm-bg: #3A2A17;
+  --danger: #FF6B6B;
+  --danger-bg: #3D1F21;
+  --shadow-card: 0 4px 0 #0D0A08;
+  --shadow-soft: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Thème doux : Basse-cour Crème */
+:root[data-theme='bassecour'] {
+  color-scheme: light;
+  --canvas: #F6EBD4;
+  --canvas-accent: #EAD9B7;
+  --surface: #FFFDF9;
+  --panel: #F8F0DF;
+  --panel-alt: #EFE2C6;
+  --ink: #2C221B;
+  --muted: #6F5F50;
+  --line: #3D2E23;
+  --line-soft: rgba(61, 46, 35, 0.16);
+  --accent: #C84B31;
+  --accent-strong: #A63A23;
+  --accent-ink: #FFFDF9;
+  --gold: #D98A1A;
+  --gold-bright: #F4B942;
+  --gold-deep: #9A5B07;
+  --gold-surface: #FDF3DA;
+  --safe: #3B7A57;
+  --safe-bg: #E7F3EC;
+  --warm: #D97706;
+  --warm-bg: #FEF3C7;
+  --danger: #C84B31;
+  --danger-bg: #FDECE8;
+  --shadow-card: 0 4px 0 #3D2E23;
+  --shadow-soft: 0 2px 0 rgba(61, 46, 35, 0.18);
+}

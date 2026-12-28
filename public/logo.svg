@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Extra Roll Score">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#FFE47A" />
+      <stop offset="65%" stop-color="#FFC72C" />
+      <stop offset="100%" stop-color="#F2A900" />
+    </radialGradient>
+    <linearGradient id="goldEgg" x1="25%" y1="15%" x2="80%" y2="85%">
+      <stop offset="0%" stop-color="#FFF5B8" />
+      <stop offset="40%" stop-color="#FFD43B" />
+      <stop offset="78%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#C86D05" />
+    </linearGradient>
+    <linearGradient id="redBadge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F24B3D" />
+      <stop offset="100%" stop-color="#C92A1E" />
+    </linearGradient>
+  </defs>
+
+  <!-- Fond jaune œuf -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bgGlow)" />
+
+  <!-- Rayons subtils style boîte de jeu -->
+  <g opacity="0.16" fill="#FFFFFF">
+    <polygon points="256,256 175,0 337,0" />
+    <polygon points="256,256 512,135 512,295" />
+    <polygon points="256,256 355,512 195,512" />
+    <polygon points="256,256 0,295 0,135" />
+  </g>
+
+  <!-- Dé gauche incliné -->
+  <g transform="translate(128 310) rotate(-14)">
+    <rect x="-56" y="-56" width="112" height="112" rx="22" fill="#FFFDF5" stroke="#241C15" stroke-width="12" />
+    <circle cx="-24" cy="-24" r="10" fill="#241C15" />
+    <circle cx="24" cy="-24" r="10" fill="#241C15" />
+    <circle cx="0" cy="0" r="10" fill="#E53935" />
+    <circle cx="-24" cy="24" r="10" fill="#241C15" />
+    <circle cx="24" cy="24" r="10" fill="#241C15" />
+  </g>
+
+  <!-- Dé droit incliné -->
+  <g transform="translate(384 316) rotate(13)">
+    <rect x="-54" y="-54" width="108" height="108" rx="22" fill="#FFFDF5" stroke="#241C15" stroke-width="12" />
+    <circle cx="-22" cy="-22" r="10" fill="#241C15" />
+    <circle cx="22" cy="22" r="10" fill="#241C15" />
+  </g>
+
+  <!-- Œuf d'Or central -->
+  <g transform="translate(256 244)">
+    <!-- Ombre portée franche -->
+    <ellipse cx="0" cy="140" rx="92" ry="20" fill="#241C15" opacity="0.18" />
+    <!-- Silhouette de l'œuf -->
+    <path
+      d="M 0,-148 C 66,-148 112,-46 112,38 C 112,102 68,142 0,142 C -68,142 -112,102 -112,38 C -112,-46 -66,-148 0,-148 Z"
+      fill="url(#goldEgg)"
+      stroke="#241C15"
+      stroke-width="14"
+      stroke-linejoin="round"
+    />
+    <!-- Reflet brillant -->
+    <path
+      d="M -42,-92 C -62,-56 -72,-12 -68,26"
+      fill="none"
+      stroke="#FFFDF5"
+      stroke-width="16"
+      stroke-linecap="round"
+      opacity="0.85"
+    />
+    <circle cx="-54" cy="54" r="8" fill="#FFFDF5" opacity="0.85" />
+  </g>
+
+  <!-- Étoiles scintillantes -->
+  <g fill="#FFFDF5" stroke="#241C15" stroke-width="6" stroke-linejoin="round">
+    <path d="M 116 116 L 126 142 L 152 152 L 126 162 L 116 188 L 106 162 L 80 152 L 106 142 Z" />
+    <path d="M 398 92 L 405 112 L 425 119 L 405 126 L 398 146 L 391 126 L 371 119 L 391 112 Z" />
+  </g>
+
+  <!-- Pastille rouge ×2 en bas -->
+  <g transform="translate(256 392)">
+    <rect x="-86" y="-36" width="172" height="72" rx="36" fill="url(#redBadge)" stroke="#241C15" stroke-width="10" />
+    <text
+      x="0"
+      y="14"
+      text-anchor="middle"
+      font-family="ui-rounded, 'Arial Rounded MT Bold', system-ui, -apple-system, sans-serif"
+      font-size="44"
+      font-weight="900"
+      fill="#FFFDF5"
+      letter-spacing="1"
+    >SCORE</text>
+  </g>
+</svg>
