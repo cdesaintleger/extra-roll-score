@@ -40,7 +40,8 @@ import {
   playRoundEndRooster,
   playStartRooster,
   playVictoryRooster,
-  saveSoundEnabled
+  saveSoundEnabled,
+  stopActiveRooster
 } from './sounds.js';
 
 const GAME_STORAGE_KEY = 'extra-roll-score-game-v1';
@@ -129,7 +130,7 @@ function loadSavedState() {
   }
 }
 
-function SetupScreen({ initialGame, canResume, onStart, onResume }) {
+function SetupScreen({ initialGame, canResume, soundEnabled, onToggleSound, onStart, onResume }) {
   const initialCount = Math.max(3, Math.min(MAX_PLAYERS, initialGame.players.length || 4));
   const [count, setCount] = useState(initialCount);
   const [names, setNames] = useState(() => {
@@ -162,6 +163,15 @@ function SetupScreen({ initialGame, canResume, onStart, onResume }) {
   return (
     <form className="setup-shell" onSubmit={handleStart}>
       <div className="setup-hero">
+        <button
+          type="button"
+          className="topbar-btn setup-sound-btn"
+          onClick={onToggleSound}
+          title={soundEnabled ? 'Couper les sons' : 'Activer les sons'}
+          aria-label={soundEnabled ? 'Couper les sons' : 'Activer les sons'}
+        >
+          {soundEnabled ? '🔊' : '🔇'}
+        </button>
         <img src="./logo-hero.svg" alt="Extra Roll" className="setup-logo" />
       </div>
 
@@ -255,39 +265,69 @@ function ScoreEditorSheet({
   onClose
 }) {
   const [entry, setEntry] = useState(() => normalizeEntry(initialEntry));
+  const [eggsText, setEggsText] = useState(() => {
+    const norm = normalizeEntry(initialEntry);
+    return String(norm.eliminated ? 0 : norm.eggs);
+  });
 
   useEffect(() => {
-    setEntry(normalizeEntry(initialEntry));
+    const norm = normalizeEntry(initialEntry);
+    setEntry(norm);
+    setEggsText(String(norm.eliminated ? 0 : norm.eggs));
   }, [player.id, initialEntry]);
 
   const points = computeEntryPoints(entry, multiplierMode);
   const tone = entry.eliminated ? 'danger' : getRiskTone(points.total);
 
   function addEggs(delta) {
-    setEntry((prev) => ({
-      ...prev,
-      eliminated: false,
-      eggs: clampInt(prev.eggs + delta, 0, 999)
-    }));
+    setEntry((prev) => {
+      const nextEggs = clampInt(prev.eggs + delta, 0, 999);
+      setEggsText(String(nextEggs));
+      return {
+        ...prev,
+        eliminated: false,
+        eggs: nextEggs
+      };
+    });
+  }
+
+  function handleEggsFocus() {
+    if (entry.eliminated || entry.eggs === 0 || eggsText === '0') {
+      setEggsText('');
+    }
+  }
+
+  function handleEggsBlur() {
+    if (eggsText.trim() === '') {
+      setEggsText('0');
+    }
   }
 
   function setEggsDirect(value) {
-    if (value === '') {
+    const digitsOnly = value.replace(/[^0-9]/g, '');
+    if (digitsOnly === '') {
+      setEggsText('');
       setEntry((prev) => ({ ...prev, eliminated: false, eggs: 0 }));
       return;
     }
+    const parsed = clampInt(digitsOnly, 0, 999);
+    setEggsText(String(parsed));
     setEntry((prev) => ({
       ...prev,
       eliminated: false,
-      eggs: clampInt(value, 0, 999)
+      eggs: parsed
     }));
   }
 
   function toggleEliminated() {
-    setEntry((prev) => ({
-      ...prev,
-      eliminated: !prev.eliminated
-    }));
+    setEntry((prev) => {
+      const nextElim = !prev.eliminated;
+      setEggsText(nextElim ? '0' : String(prev.eggs));
+      return {
+        ...prev,
+        eliminated: nextElim
+      };
+    });
   }
 
   function setGoldenEggs(count) {
@@ -361,21 +401,24 @@ function ScoreEditorSheet({
               −
             </button>
             <input
-              type="number"
+              type="text"
               inputMode="numeric"
-              min="0"
-              max="999"
+              pattern="[0-9]*"
               className="egg-number-input tabular"
-              value={entry.eliminated ? 0 : entry.eggs}
+              placeholder="0"
+              value={eggsText}
+              onFocus={handleEggsFocus}
+              onBlur={handleEggsBlur}
               onChange={(e) => setEggsDirect(e.target.value)}
               aria-label="Nombre d'œufs"
             />
             <button
               type="button"
               className="stepper-btn"
-              onClick={() =>
-                setEntry((prev) => ({ ...prev, eggs: 0, goldenEggs: 0, eliminated: false }))
-              }
+              onClick={() => {
+                setEggsText('0');
+                setEntry((prev) => ({ ...prev, eggs: 0, goldenEggs: 0, eliminated: false }));
+              }}
               aria-label="Remettre les œufs à zéro"
             >
               0
@@ -489,13 +532,23 @@ function App() {
   const [view, setView] = useState(initial.hasStarted ? 'play' : 'setup'); // 'setup' | 'play' | 'history' | 'settings'
   const [themeId, setThemeId] = useState(loadSavedTheme);
   const [soundEnabled, setSoundEnabled] = useState(loadSoundEnabled);
+  const [wakeLockStatus, setWakeLockStatus] = useState(() =>
+    isNativeAndroid() ? 'native' : 'pending'
+  );
   const [editorTarget, setEditorTarget] = useState(null);
   const [showPrivacyInline, setShowPrivacyInline] = useState(false);
 
   // Persist sound preference
   useEffect(() => {
     saveSoundEnabled(soundEnabled);
+    if (!soundEnabled) {
+      stopActiveRooster();
+    }
   }, [soundEnabled]);
+
+  function handleToggleSound() {
+    setSoundEnabled((v) => !v);
+  }
 
   // Persist game locally
   useEffect(() => {
@@ -520,7 +573,8 @@ function App() {
   // Keep screen awake during play (Web Wake Lock; Android uses FLAG_KEEP_SCREEN_ON natively)
   useEffect(() => {
     const controller = createScreenWakeLockController({
-      disabled: isNativeAndroid()
+      disabled: isNativeAndroid(),
+      onStatusChange: setWakeLockStatus
     });
     controller.start();
     return () => controller.dispose();
@@ -599,6 +653,8 @@ function App() {
       <SetupScreen
         initialGame={game}
         canResume={canResume}
+        soundEnabled={soundEnabled}
+        onToggleSound={handleToggleSound}
         onStart={(config) => {
           playStartRooster({ enabled: soundEnabled });
           setGame(createInitialGame(config));
@@ -635,6 +691,15 @@ function App() {
           </button>
 
           <div className="topbar-right">
+            <button
+              type="button"
+              className="topbar-btn"
+              onClick={handleToggleSound}
+              title={soundEnabled ? 'Couper les sons' : 'Activer les sons'}
+              aria-label={soundEnabled ? 'Couper les sons' : 'Activer les sons'}
+            >
+              {soundEnabled ? '🔊' : '🔇'}
+            </button>
             <button
               type="button"
               className="topbar-btn"
@@ -932,6 +997,22 @@ function App() {
                   Victoire
                 </button>
               </div>
+            </div>
+
+            <div>
+              <div className="section-label">
+                <span>☀️ Écran maintenu allumé</span>
+                <span>
+                  {wakeLockStatus === 'active' || wakeLockStatus === 'native'
+                    ? 'Actif'
+                    : wakeLockStatus === 'unsupported'
+                      ? 'Non supporté'
+                      : 'Actif au 1er toucher'}
+                </span>
+              </div>
+              <p className="history-hint">
+                La mise en veille de l’écran est désactivée automatiquement tant que l’application est ouverte.
+              </p>
             </div>
 
             <div>

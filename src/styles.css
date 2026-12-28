@@ -69,8 +69,8 @@ button {
 
 .topbar-btn {
   height: 40px;
-  min-width: 40px;
-  padding: 0 12px;
+  min-width: 38px;
+  padding: 0 10px;
   border-radius: 13px;
   border: 2px solid var(--navy);
   background: var(--surface);
@@ -159,10 +159,17 @@ button {
 }
 
 .setup-hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
+}
+
+.setup-sound-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
 }
 
 .setup-logo {

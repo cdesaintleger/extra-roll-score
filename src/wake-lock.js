@@ -2,17 +2,36 @@ export function createScreenWakeLockController({
   nav = typeof navigator !== 'undefined' ? navigator : null,
   doc = typeof document !== 'undefined' ? document : null,
   win = typeof window !== 'undefined' ? window : null,
-  disabled = false
+  disabled = false,
+  onStatusChange = null
 } = {}) {
   let sentinel = null;
   let active = false;
   let disposed = false;
 
+  function emit(status) {
+    try {
+      onStatusChange?.(status);
+    } catch {
+      // ignore listener errors
+    }
+  }
+
   async function requestLock() {
-    if (disabled || disposed || !active) return false;
+    if (disabled) {
+      emit('native');
+      return true;
+    }
+    if (disposed || !active) return false;
     if (doc && doc.visibilityState === 'hidden') return false;
-    if (!nav?.wakeLock?.request) return false;
-    if (sentinel && !sentinel.released) return true;
+    if (!nav?.wakeLock?.request) {
+      emit('unsupported');
+      return false;
+    }
+    if (sentinel && !sentinel.released) {
+      emit('active');
+      return true;
+    }
 
     try {
       const acquired = await nav.wakeLock.request('screen');
@@ -25,11 +44,18 @@ export function createScreenWakeLockController({
         return false;
       }
       sentinel = acquired;
+      emit('active');
       sentinel.addEventListener?.('release', () => {
-        if (sentinel === acquired) sentinel = null;
+        if (sentinel === acquired) {
+          sentinel = null;
+          if (!disposed && active) {
+            emit('pending');
+          }
+        }
       });
       return true;
     } catch {
+      emit('pending');
       return false;
     }
   }
@@ -63,9 +89,18 @@ export function createScreenWakeLockController({
   function start() {
     if (disposed) return;
     active = true;
-    if (disabled) return;
+    if (disabled) {
+      emit('native');
+      return;
+    }
+    if (!nav?.wakeLock?.request) {
+      emit('unsupported');
+      return;
+    }
     doc?.addEventListener?.('visibilitychange', onVisibilityChange);
     win?.addEventListener?.('pointerdown', onUserGesture, { passive: true });
+    win?.addEventListener?.('touchstart', onUserGesture, { passive: true });
+    win?.addEventListener?.('click', onUserGesture, { passive: true });
     win?.addEventListener?.('keydown', onUserGesture, { passive: true });
     requestLock();
   }
@@ -74,6 +109,8 @@ export function createScreenWakeLockController({
     active = false;
     doc?.removeEventListener?.('visibilitychange', onVisibilityChange);
     win?.removeEventListener?.('pointerdown', onUserGesture);
+    win?.removeEventListener?.('touchstart', onUserGesture);
+    win?.removeEventListener?.('click', onUserGesture);
     win?.removeEventListener?.('keydown', onUserGesture);
     releaseLock();
   }
