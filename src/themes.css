@@ -5,93 +5,116 @@
   --app-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
   --radius-sm: 12px;
   --radius-md: 18px;
-  --radius-lg: 24px;
-  --border-width: 2.5px;
+  --radius-lg: 22px;
 }
 
-/* Thème officiel Extra Roll : Jaune œuf, coquille crème, rouge stop & œuf d'or */
+/* Thème officiel Extra Roll (Savana Games) */
 :root[data-theme='extra-roll'] {
   color-scheme: light;
-  --canvas: #FFE580;
-  --canvas-accent: #FFC72C;
-  --surface: #FFFDF5;
-  --panel: #FFF4CC;
-  --panel-alt: #FFEBA0;
-  --ink: #241C15;
-  --muted: #6C5845;
-  --line: #241C15;
-  --line-soft: rgba(36, 28, 21, 0.16);
-  --accent: #E53935;
-  --accent-strong: #C62828;
-  --accent-ink: #FFFDF5;
+  --canvas: #E83635;
+  --canvas-facet-light: #F24A49;
+  --canvas-facet-dark: #D52625;
+  --topbar-bg: #F6E7C8;
+  --card-bg: #F6E7C8;
+  --card-frame: #FFFFFF;
+  --surface: #FFFFFF;
+  --panel: #F6E7C8;
+  --panel-alt: #EFE0BE;
+  --ink: #14245C;
+  --ink-on-canvas: #FFFFFF;
+  --muted: #556185;
+  --navy: #14245C;
+  --navy-ink: #FFFFFF;
+  --splash-yellow: #FFE135;
+  --splash-yellow-deep: #F5B800;
+  --accent: #E83635;
+  --accent-ink: #FFFFFF;
+  --egg-stroke: #9E2A2B;
   --gold: #F59E0B;
-  --gold-bright: #FFD43B;
+  --gold-bright: #FFE135;
   --gold-deep: #B45309;
-  --gold-surface: #FFF6D1;
-  --safe: #2E7D32;
-  --safe-bg: #E8F5E9;
-  --warm: #EF6C00;
-  --warm-bg: #FFF3E0;
+  --gold-surface: #FFF5CC;
+  --safe: #4E7E2E;
+  --safe-bg: #EBF5E3;
+  --warm: #D9642B;
+  --warm-bg: #FFF0E3;
   --danger: #D32F2F;
-  --danger-bg: #FFEBEE;
-  --shadow-card: 0 4px 0 #241C15;
-  --shadow-soft: 0 2px 0 rgba(36, 28, 21, 0.2);
+  --danger-bg: #FFE8E8;
+  --shadow-navy: 0 4px 0 #14245C;
+  --shadow-navy-lg: 0 5px 0 #14245C;
+  --shadow-navy-sm: 0 3px 0 #14245C;
 }
 
-/* Thème sombre : Poêle de Nuit */
-:root[data-theme='poele-nuit'] {
+/* Thème sombre : Nuit Marine */
+:root[data-theme='nuit-marine'] {
   color-scheme: dark;
-  --canvas: #1B1612;
-  --canvas-accent: #261E18;
-  --surface: #28211B;
-  --panel: #332A22;
-  --panel-alt: #3E3329;
-  --ink: #FFF8E7;
-  --muted: #CBBBA6;
-  --line: #FFC72C;
-  --line-soft: rgba(255, 199, 44, 0.22);
-  --accent: #FF5247;
-  --accent-strong: #E53935;
-  --accent-ink: #FFFDF5;
-  --gold: #FFD43B;
-  --gold-bright: #FFE680;
-  --gold-deep: #F59E0B;
-  --gold-surface: #3D3117;
-  --safe: #66BB6A;
-  --safe-bg: #1F3323;
-  --warm: #FFA726;
-  --warm-bg: #3A2A17;
+  --canvas: #101B44;
+  --canvas-facet-light: #192961;
+  --canvas-facet-dark: #0A1230;
+  --topbar-bg: #18275A;
+  --card-bg: #1E2E68;
+  --card-frame: #31478E;
+  --surface: #162352;
+  --panel: #223474;
+  --panel-alt: #2B408A;
+  --ink: #FFFFFF;
+  --ink-on-canvas: #FFFFFF;
+  --muted: #B6C3E6;
+  --navy: #FFE135;
+  --navy-ink: #14245C;
+  --splash-yellow: #FFE135;
+  --splash-yellow-deep: #F5B800;
+  --accent: #E83635;
+  --accent-ink: #FFFFFF;
+  --egg-stroke: #E83635;
+  --gold: #F59E0B;
+  --gold-bright: #FFE135;
+  --gold-deep: #FFD43B;
+  --gold-surface: #3B3214;
+  --safe: #81C784;
+  --safe-bg: #1B3A26;
+  --warm: #FFB74D;
+  --warm-bg: #3D2B14;
   --danger: #FF6B6B;
-  --danger-bg: #3D1F21;
-  --shadow-card: 0 4px 0 #0D0A08;
-  --shadow-soft: 0 2px 0 rgba(0, 0, 0, 0.45);
+  --danger-bg: #451B22;
+  --shadow-navy: 0 4px 0 #070C20;
+  --shadow-navy-lg: 0 5px 0 #070C20;
+  --shadow-navy-sm: 0 3px 0 #070C20;
 }
 
-/* Thème doux : Basse-cour Crème */
-:root[data-theme='bassecour'] {
+/* Thème clair : Cartes Crème */
+:root[data-theme='creme-boite'] {
   color-scheme: light;
-  --canvas: #F6EBD4;
-  --canvas-accent: #EAD9B7;
-  --surface: #FFFDF9;
-  --panel: #F8F0DF;
-  --panel-alt: #EFE2C6;
-  --ink: #2C221B;
-  --muted: #6F5F50;
-  --line: #3D2E23;
-  --line-soft: rgba(61, 46, 35, 0.16);
-  --accent: #C84B31;
-  --accent-strong: #A63A23;
-  --accent-ink: #FFFDF9;
-  --gold: #D98A1A;
-  --gold-bright: #F4B942;
-  --gold-deep: #9A5B07;
-  --gold-surface: #FDF3DA;
-  --safe: #3B7A57;
-  --safe-bg: #E7F3EC;
-  --warm: #D97706;
-  --warm-bg: #FEF3C7;
-  --danger: #C84B31;
-  --danger-bg: #FDECE8;
-  --shadow-card: 0 4px 0 #3D2E23;
-  --shadow-soft: 0 2px 0 rgba(61, 46, 35, 0.18);
+  --canvas: #F6E7C8;
+  --canvas-facet-light: #FCF2DC;
+  --canvas-facet-dark: #EAD7AE;
+  --topbar-bg: #FFFFFF;
+  --card-bg: #FFFFFF;
+  --card-frame: #E83635;
+  --surface: #FFFFFF;
+  --panel: #F6E7C8;
+  --panel-alt: #EAD7AE;
+  --ink: #14245C;
+  --ink-on-canvas: #14245C;
+  --muted: #5A6587;
+  --navy: #14245C;
+  --navy-ink: #FFFFFF;
+  --splash-yellow: #FFE135;
+  --splash-yellow-deep: #F5B800;
+  --accent: #E83635;
+  --accent-ink: #FFFFFF;
+  --egg-stroke: #9E2A2B;
+  --gold: #F59E0B;
+  --gold-bright: #FFE135;
+  --gold-deep: #B45309;
+  --gold-surface: #FFF5CC;
+  --safe: #4E7E2E;
+  --safe-bg: #EBF5E3;
+  --warm: #D9642B;
+  --warm-bg: #FFF0E3;
+  --danger: #D32F2F;
+  --danger-bg: #FFE8E8;
+  --shadow-navy: 0 4px 0 #14245C;
+  --shadow-navy-lg: 0 5px 0 #14245C;
+  --shadow-navy-sm: 0 3px 0 #14245C;
 }

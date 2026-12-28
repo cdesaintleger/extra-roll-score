@@ -19,8 +19,8 @@ const rootDir = path.resolve(__dirname, '..');
 test('themes metadata and persistence fallback', () => {
   assert.ok(THEMES.length >= 3);
   assert.equal(resolveThemeId('unknown-theme'), DEFAULT_THEME_ID);
-  assert.equal(resolveThemeId('poele-nuit'), 'poele-nuit');
-  assert.equal(DARK_THEME_IDS.has('poele-nuit'), true);
+  assert.equal(resolveThemeId('nuit-marine'), 'nuit-marine');
+  assert.equal(DARK_THEME_IDS.has('nuit-marine'), true);
   assert.equal(DARK_THEME_IDS.has('extra-roll'), false);
 
   const fakeStorage = {
@@ -42,8 +42,8 @@ test('themes metadata and persistence fallback', () => {
       }
     })
   };
-  const meta = applyThemeToDocument('poele-nuit', fakeDoc);
-  assert.equal(setAttr, 'poele-nuit');
+  const meta = applyThemeToDocument('nuit-marine', fakeDoc);
+  assert.equal(setAttr, 'nuit-marine');
   assert.equal(metaColor, meta.themeColor);
 });
 

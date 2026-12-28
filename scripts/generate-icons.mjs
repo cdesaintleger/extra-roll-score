@@ -88,82 +88,74 @@ function renderExtraRollIcon(size, { maskable = false } = {}) {
       const ny = (y - cy) / (size / 2);
       const dist = Math.hypot(nx, ny * 0.95);
 
-      // Sunny egg-yolk radial background
-      const bgR = Math.round(lerp(255, 242, dist));
-      const bgG = Math.round(lerp(228, 169, dist));
-      const bgB = Math.round(lerp(122, 0, dist));
-      rgba[idx] = bgR;
-      rgba[idx + 1] = bgG;
-      rgba[idx + 2] = bgB;
+      // Extra Roll official bright red faceted background
+      const facet = ((nx + ny * 0.6) > 0.25) ? -12 : ((nx - ny * 0.8) < -0.35 ? 10 : 0);
+      rgba[idx] = Math.max(0, Math.min(255, 232 + facet));
+      rgba[idx + 1] = Math.max(0, Math.min(255, 54 + Math.round(facet * 0.6)));
+      rgba[idx + 2] = Math.max(0, Math.min(255, 53 + Math.round(facet * 0.6)));
       rgba[idx + 3] = 255;
 
-      // Subtle sunburst rays
+      // Yellow splash starburst behind emblem
       const angle = Math.atan2(ny, nx);
-      const ray = Math.sin(angle * 8);
-      if (ray > 0.55) {
-        blend(rgba, idx, 255, 255, 255, 0.14);
+      const splashRadius = 0.72 + 0.1 * Math.sin(angle * 7 + 0.4) + 0.05 * Math.cos(angle * 11);
+      if (dist < splashRadius * scale) {
+        blend(rgba, idx, 255, 225, 53, 1);
       }
 
       // Scaled coordinates for main emblem
       const sx = nx / scale;
       const sy = ny / scale;
 
-      // Golden egg equation: slightly narrower top, rounder bottom
+      // Cream & white Extra Roll card egg emblem with navy outline
       const ex = sx / (0.43 * (1 + 0.16 * sy));
-      const ey = (sy + 0.04) / 0.58;
+      const ey = (sy + 0.02) / 0.56;
       const eggR = Math.hypot(ex, ey);
 
-      // Egg shadow
-      const shDist = Math.hypot(sx / 0.42, (sy - 0.56) / 0.09);
+      // Navy drop shadow
+      const shDist = Math.hypot(sx / 0.44, (sy - 0.56) / 0.09);
       if (shDist < 1) {
-        blend(rgba, idx, 36, 28, 21, 0.2 * (1 - shDist));
+        blend(rgba, idx, 20, 36, 92, 0.35 * (1 - shDist));
       }
 
-      // Egg outline + golden gradient fill
-      if (eggR <= 1.11) {
-        const edgeAlpha = Math.min(1, (1.11 - eggR) * (size * 0.06));
-        if (eggR >= 0.97) {
-          blend(rgba, idx, 36, 28, 21, edgeAlpha);
+      // Egg outline (navy #14245C) + warm white/cream fill with golden glow
+      if (eggR <= 1.13) {
+        const edgeAlpha = Math.min(1, (1.13 - eggR) * (size * 0.06));
+        if (eggR >= 0.95) {
+          blend(rgba, idx, 20, 36, 92, edgeAlpha);
         } else {
           const t = (sx * 0.45 + sy * 0.55 + 0.65) / 1.3;
-          const gr = Math.round(lerp(255, 224, t));
-          const gg = Math.round(lerp(240, 134, t));
-          const gb = Math.round(lerp(150, 8, t));
+          const gr = Math.round(lerp(255, 245, t));
+          const gg = Math.round(lerp(253, 210, t));
+          const gb = Math.round(lerp(245, 110, t));
           blend(rgba, idx, gr, gg, gb, 1);
 
-          // Glossy highlight arc on upper left
           const hx = (sx + 0.19) / 0.12;
-          const hy = (sy + 0.18) / 0.24;
+          const hy = (sy + 0.16) / 0.24;
           const hDist = Math.hypot(hx, hy);
           if (hDist < 1) {
-            blend(rgba, idx, 255, 253, 245, 0.62 * (1 - hDist * hDist));
+            blend(rgba, idx, 255, 255, 255, 0.85 * (1 - hDist * hDist));
           }
         }
       }
 
-      // Red pill badge at bottom
+      // Navy pill badge at bottom
       const bx = sx;
       const by = sy - 0.48;
       const pillW = 0.34;
       const pillH = 0.145;
       const clampedX = Math.max(-pillW, Math.min(pillW, bx));
       const pillDist = Math.hypot(bx - clampedX, by) / pillH;
-      if (pillDist <= 1.25) {
-        const pAlpha = Math.min(1, (1.25 - pillDist) * (size * 0.05));
-        if (pillDist >= 0.96) {
-          blend(rgba, idx, 36, 28, 21, pAlpha);
-        } else {
-          const rt = (by + pillH) / (2 * pillH);
-          blend(rgba, idx, Math.round(lerp(242, 201, rt)), Math.round(lerp(75, 42, rt)), Math.round(lerp(61, 30, rt)), 1);
-        }
+      if (pillDist <= 1.15) {
+        const pAlpha = Math.min(1, (1.15 - pillDist) * (size * 0.05));
+        blend(rgba, idx, 20, 36, 92, pAlpha);
       }
 
-      // Two white pips on red badge to evoke dice / score
+      // Three yellow dice pips on navy pill
       const pip1 = Math.hypot(bx + 0.16, by);
       const pip2 = Math.hypot(bx, by);
       const pip3 = Math.hypot(bx - 0.16, by);
       if (pip1 < 0.048 || pip2 < 0.048 || pip3 < 0.048) {
-        blend(rgba, idx, 255, 253, 245, 1);
+        blend(rgba, idx, 255, 225, 53, 1);
       }
     }
   }

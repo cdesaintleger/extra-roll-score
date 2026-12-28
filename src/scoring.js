@@ -5,16 +5,16 @@ export const MAX_PLAYERS = 10;
 export const MAX_GOLDEN_EGGS = 4;
 
 export const PLAYER_COLORS = [
-  '#E53935', // Rouge stop
-  '#F59E0B', // Jaune d'or
-  '#1E88E5', // Bleu ferme
-  '#43A047', // Vert prairie
-  '#8E24AA', // Prune
-  '#FB8C00', // Orange renard
-  '#00897B', // Sarcelle
-  '#D81B60', // Framboise
-  '#5E35B1', // Indigo
-  '#6D4C41'  // Cacao
+  '#3466B5', // Bleu (Joueur 1)
+  '#638C3B', // Vert (Joueur 2)
+  '#C98A2B', // Ocre doré (Joueur 3)
+  '#D9642B', // Orange brûlé (Joueur 4)
+  '#D63333', // Rouge carte 6/8
+  '#8E1B32', // Bordeaux carte 7
+  '#6B46A8', // Violet
+  '#1E8A7E', // Sarcelle
+  '#C73866', // Framboise
+  '#14245C'  // Bleu marine
 ];
 
 export const PLAYER_AVATARS = ['🥚', '🐔', '🦊', '🍳', '🎲', '🐥', '🌟', '🔥', '🍀', '👑'];

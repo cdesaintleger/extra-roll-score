@@ -4,24 +4,24 @@ export const THEME_STORAGE_KEY = 'extra-roll-score-theme';
 export const THEMES = [
   {
     id: 'extra-roll',
-    name: 'Extra Roll',
-    description: 'Jaune œuf vif, coquille crème, rouge stop & œuf d’or (thème du jeu)',
+    name: 'Extra Roll Officiel',
+    description: 'Fond rouge vif facetté, cartes crème à bord blanc, bleu marine & splash jaune',
     dark: false,
-    themeColor: '#FFC72C'
+    themeColor: '#E83635'
   },
   {
-    id: 'poele-nuit',
-    name: 'Poêle de Nuit',
-    description: 'Fonte sombre, jaune d’œuf lumineux & reflets dorés pour jouer le soir',
+    id: 'nuit-marine',
+    name: 'Nuit Marine',
+    description: 'Bleu marine profond, cartes crème chaud, accents rouges & jaune vif pour le soir',
     dark: true,
-    themeColor: '#1B1612'
+    themeColor: '#101B44'
   },
   {
-    id: 'bassecour',
-    name: 'Basse-cour Crème',
-    description: 'Coquille douce, terre cuite chaleureuse & or satiné',
+    id: 'creme-boite',
+    name: 'Cartes Crème',
+    description: 'Fond beige crème doux, cartes blanches, bleu marine & touches rouges',
     dark: false,
-    themeColor: '#F6EBD4'
+    themeColor: '#F6E7C8'
   }
 ];
 

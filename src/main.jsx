@@ -9,7 +9,6 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   MULTIPLIER_MODES,
-  addPlayerToGame,
   clampInt,
   commitCurrentRound,
   computeEntryPoints,
@@ -22,8 +21,6 @@ import {
   getStandings,
   hasCurrentRoundActivity,
   normalizeEntry,
-  removePlayerFromGame,
-  renamePlayer,
   resetGameScores,
   undoLastAction,
   updateCurrentRoundEntry,
@@ -42,18 +39,201 @@ import {
 const GAME_STORAGE_KEY = 'extra-roll-score-game-v1';
 const TARGET_PRESETS = [50, 100, 150, 200];
 
-function loadSavedGame() {
+// Couleurs exactes des cartes numérotées 3..10 d'Extra Roll
+const COUNT_TILES = [
+  { n: 3, color: '#5F8D37' },
+  { n: 4, color: '#C98A2B' },
+  { n: 5, color: '#D9642B' },
+  { n: 6, color: '#D63333' },
+  { n: 7, color: '#8E1B32' },
+  { n: 8, color: '#D63333' },
+  { n: 9, color: '#D9642B' },
+  { n: 10, color: '#C98A2B' }
+];
+
+function formatOrdinal(rank) {
+  return rank === 1 ? '1er' : `${rank}e`;
+}
+
+function EggIcon({ size = 22, golden = false }) {
+  return (
+    <svg
+      width={size}
+      height={Math.round(size * 1.18)}
+      viewBox="0 0 28 33"
+      aria-hidden="true"
+      style={{ flexShrink: 0 }}
+    >
+      <defs>
+        <linearGradient id="eggGoldGrad" x1="20%" y1="10%" x2="85%" y2="90%">
+          <stop offset="0%" stopColor="#FFF7B2" />
+          <stop offset="50%" stopColor="#FFE135" />
+          <stop offset="100%" stopColor="#E68A00" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M14 2.5 C20.5 2.5 25.5 13 25.5 20.5 C25.5 27.5 20.8 30.8 14 30.8 C7.2 30.8 2.5 27.5 2.5 20.5 C2.5 13 7.5 2.5 14 2.5 Z"
+        fill={golden ? 'url(#eggGoldGrad)' : '#FFFFFF'}
+        stroke={golden ? '#14245C' : '#9E2A2B'}
+        strokeWidth="3"
+      />
+      <path
+        d="M9.5 10 C8 13.5 7.5 17 8 20"
+        fill="none"
+        stroke={golden ? '#FFFFFF' : '#F6E7C8'}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        opacity="0.9"
+      />
+    </svg>
+  );
+}
+
+function loadSavedState() {
   try {
     const raw = localStorage.getItem(GAME_STORAGE_KEY);
-    if (!raw) return createInitialGame();
+    if (!raw) {
+      return {
+        game: createInitialGame({
+          playerNames: ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4']
+        }),
+        hasStarted: false
+      };
+    }
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.players) || parsed.players.length < MIN_PLAYERS) {
-      return createInitialGame();
+      return {
+        game: createInitialGame({
+          playerNames: ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4']
+        }),
+        hasStarted: false
+      };
     }
-    return parsed;
+    const hasProgress =
+      (parsed.rounds && parsed.rounds.length > 0) || hasCurrentRoundActivity(parsed);
+    return { game: parsed, hasStarted: hasProgress };
   } catch {
-    return createInitialGame();
+    return {
+      game: createInitialGame({
+        playerNames: ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4']
+      }),
+      hasStarted: false
+    };
   }
+}
+
+function SetupScreen({ initialGame, canResume, onStart, onResume }) {
+  const initialCount = Math.max(3, Math.min(MAX_PLAYERS, initialGame.players.length || 4));
+  const [count, setCount] = useState(initialCount);
+  const [names, setNames] = useState(() => {
+    const arr = Array.from({ length: MAX_PLAYERS }, (_, i) => initialGame.players[i]?.name || '');
+    return arr;
+  });
+  const [targetScore, setTargetScore] = useState(initialGame.targetScore || DEFAULT_TARGET_SCORE);
+
+  function handleNameChange(idx, val) {
+    setNames((prev) => {
+      const next = [...prev];
+      next[idx] = val.slice(0, 15);
+      return next;
+    });
+  }
+
+  function handleStart(e) {
+    e.preventDefault();
+    const selectedNames = Array.from({ length: count }, (_, i) => {
+      const trimmed = (names[i] || '').trim();
+      return trimmed || `Joueur ${i + 1}`;
+    });
+    onStart({
+      playerNames: selectedNames,
+      targetScore: clampInt(targetScore, 10, 9999),
+      multiplierMode: initialGame.multiplierMode
+    });
+  }
+
+  return (
+    <form className="setup-shell" onSubmit={handleStart}>
+      <div className="setup-hero">
+        <img src="./logo.svg" alt="Extra Roll" className="setup-logo" />
+      </div>
+
+      <div>
+        <h2 className="setup-heading">NOMBRE DE JOUEURS ?</h2>
+        <div className="count-grid">
+          {COUNT_TILES.map((tile) => (
+            <button
+              key={tile.n}
+              type="button"
+              className={`count-tile ${count === tile.n ? 'selected' : ''}`}
+              style={{ '--tile-color': tile.color }}
+              onClick={() => setCount(tile.n)}
+              aria-pressed={count === tile.n}
+            >
+              <span className="count-num tabular">{tile.n}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <h2 className="setup-heading">
+          QUI JOUE ? <small>15 caractères max</small>
+        </h2>
+        <div className="names-grid">
+          {Array.from({ length: count }, (_, idx) => (
+            <input
+              key={idx}
+              type="text"
+              maxLength={15}
+              className="setup-name-input"
+              placeholder={`Joueur ${idx + 1}`}
+              value={names[idx]}
+              onChange={(e) => handleNameChange(idx, e.target.value)}
+              aria-label={`Nom du joueur ${idx + 1}`}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <h2 className="setup-heading">OBJECTIF DE POINTS</h2>
+        <div className="setup-objective-row">
+          {TARGET_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              className={`setup-preset-btn tabular ${targetScore === preset ? 'selected' : ''}`}
+              onClick={() => setTargetScore(preset)}
+            >
+              {preset}
+            </button>
+          ))}
+          <input
+            type="number"
+            inputMode="numeric"
+            min="10"
+            max="9999"
+            className="setup-name-input tabular"
+            style={{ width: 88, height: 38, padding: '0 10px', textAlign: 'center' }}
+            value={targetScore}
+            onChange={(e) => setTargetScore(clampInt(e.target.value, 10, 9999))}
+            aria-label="Objectif personnalisé"
+          />
+        </div>
+      </div>
+
+      <button type="submit" className="splash-cta">
+        COMMENCER
+      </button>
+
+      {canResume && (
+        <button type="button" className="setup-resume-link" onClick={onResume}>
+          Reprendre la partie en cours
+        </button>
+      )}
+    </form>
+  );
 }
 
 function ScoreEditorSheet({
@@ -122,44 +302,46 @@ function ScoreEditorSheet({
     <div className="sheet-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-header">
-          <div className="sheet-title-wrap">
-            <span className="player-avatar" style={{ background: player.color + '24' }}>
-              {player.avatar}
-            </span>
-            <div>
-              <h2 className="sheet-title">{player.name}</h2>
-              <p className="sheet-subtitle">{titleSubtitle}</p>
-            </div>
+          <div>
+            <h2 className="sheet-title" style={{ color: player.color }}>
+              {player.name}
+            </h2>
+            <p className="sheet-subtitle">{titleSubtitle}</p>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fermer">
+          <button type="button" className="topbar-btn" onClick={onClose} aria-label="Fermer">
             ✕
           </button>
         </div>
 
-        {/* Live Calculation Preview */}
+        {/* Aperçu en direct */}
         <div className={`live-formula tone-${tone}`}>
           <div>
             <div className="live-breakdown tabular">
               {formatEntryBreakdown(entry, multiplierMode)}
             </div>
             <div className="sheet-subtitle tabular">
-              Total : {currentTotal} → <strong>{currentTotal + points.total} pts</strong>
+              Total : {currentTotal} → <strong>{currentTotal + points.total}</strong>
             </div>
           </div>
-          <div className="live-total tabular">+{points.total}</div>
+          <div className="live-total tabular">
+            +{points.total}
+            <EggIcon size={20} golden={entry.goldenEggs > 0 && !entry.eliminated} />
+          </div>
         </div>
 
         {/* Œufs récoltés */}
         <div>
           <div className="section-label">
-            <span>🥚 Œufs récoltés</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <EggIcon size={15} /> Œufs récoltés
+            </span>
             <button
               type="button"
               className={`chip-btn ${entry.eliminated ? 'active-danger' : 'danger'}`}
-              style={{ height: 30, padding: '0 10px', fontSize: '0.76rem' }}
+              style={{ height: 30, padding: '0 10px', fontSize: '0.75rem' }}
               onClick={toggleEliminated}
             >
-              {entry.eliminated ? '💥 Éliminé (actif)' : '💥 Éliminé (0 œuf)'}
+              {entry.eliminated ? '💥 Éliminé (actif)' : '💥 Éliminé (0)'}
             </button>
           </div>
           <div className="egg-input-row">
@@ -184,7 +366,9 @@ function ScoreEditorSheet({
             <button
               type="button"
               className="stepper-btn"
-              onClick={() => setEntry((prev) => ({ ...prev, eggs: 0, goldenEggs: 0, eliminated: false }))}
+              onClick={() =>
+                setEntry((prev) => ({ ...prev, eggs: 0, goldenEggs: 0, eliminated: false }))
+              }
               aria-label="Remettre les œufs à zéro"
             >
               0
@@ -207,7 +391,9 @@ function ScoreEditorSheet({
         {/* Œufs d'Or (Multiplicateur) */}
         <div>
           <div className="section-label">
-            <span>✨ Œufs d’or (multiplicateur)</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <EggIcon size={15} golden /> Œufs d’or (multiplicateur)
+            </span>
             <span className="tabular">×{points.multiplier}</span>
           </div>
           <div className="gold-grid">
@@ -231,14 +417,14 @@ function ScoreEditorSheet({
           </div>
         </div>
 
-        {/* Bonus éliminations +10 */}
+        {/* Primes d'élimination (+10) */}
         <div>
           <div className="section-label">
-            <span>🎯 Primes d’élimination (+{ELIMINATION_BONUS} pts)</span>
-            <span className="tabular">+{points.bonusPoints} pts</span>
+            <span>Primes d’élimination (+{ELIMINATION_BONUS})</span>
+            <span className="tabular">+{points.bonusPoints}</span>
           </div>
           <div className="elim-row">
-            <span style={{ fontSize: '0.86rem', fontWeight: 700 }}>
+            <span style={{ fontSize: '0.86rem', fontWeight: 800 }}>
               Adversaires éliminés aux dés
             </span>
             <div className="elim-stepper">
@@ -250,14 +436,12 @@ function ScoreEditorSheet({
               >
                 −
               </button>
-              <span className="stepper-val tabular">
-                {entry.eliminations} (+{points.bonusPoints})
-              </span>
+              <span className="stepper-val tabular">+{points.bonusPoints}</span>
               <button
                 type="button"
                 className="stepper-btn"
                 onClick={() => changeEliminations(1)}
-                aria-label="Ajouter une élimination (+10)"
+                aria-label="Ajouter +10"
               >
                 +
               </button>
@@ -266,13 +450,13 @@ function ScoreEditorSheet({
         </div>
 
         <div className="sheet-footer">
-          <button type="button" className="secondary-btn" onClick={() => onSave(entry)}>
+          <button type="button" className="btn-secondary" onClick={() => onSave(entry)}>
             Enregistrer
           </button>
           {canNext ? (
             <button
               type="button"
-              className="primary-btn"
+              className="btn-primary"
               onClick={() => onSaveAndNext(entry)}
             >
               Suivant →
@@ -280,7 +464,7 @@ function ScoreEditorSheet({
           ) : (
             <button
               type="button"
-              className="primary-btn"
+              className="btn-primary"
               onClick={() => onSave(entry)}
             >
               Valider ✓
@@ -293,11 +477,11 @@ function ScoreEditorSheet({
 }
 
 function App() {
-  const [game, setGame] = useState(loadSavedGame);
+  const initial = useMemo(() => loadSavedState(), []);
+  const [game, setGame] = useState(initial.game);
+  const [view, setView] = useState(initial.hasStarted ? 'play' : 'setup'); // 'setup' | 'play' | 'history' | 'settings'
   const [themeId, setThemeId] = useState(loadSavedTheme);
-  const [tab, setTab] = useState('play'); // 'play' | 'history' | 'settings'
-  const [editorTarget, setEditorTarget] = useState(null); // { mode: 'current' | 'past', roundId?, playerId }
-  const [newPlayerName, setNewPlayerName] = useState('');
+  const [editorTarget, setEditorTarget] = useState(null);
   const [showPrivacyInline, setShowPrivacyInline] = useState(false);
 
   // Persist game locally
@@ -305,7 +489,7 @@ function App() {
     try {
       localStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(game));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
   }, [game]);
 
@@ -330,8 +514,16 @@ function App() {
   }, []);
 
   const standings = useMemo(() => getStandings(game, { includeCurrentRound: false }), [game]);
+  // Preserve player table order for 2-column grid (like official app) while displaying live rank pill
+  const standingById = useMemo(() => {
+    const map = new Map();
+    for (const s of standings) map.set(s.player.id, s);
+    return map;
+  }, [standings]);
+
   const winInfo = useMemo(() => detectWinners(game), [game]);
   const roundHasData = useMemo(() => hasCurrentRoundActivity(game), [game]);
+  const canResume = game.rounds.length > 0 || roundHasData;
 
   function handleQuickElimination(playerId) {
     const prev = normalizeEntry(game.currentRound?.entries?.[playerId]);
@@ -360,29 +552,18 @@ function App() {
     setEditorTarget(null);
   }
 
-  function handleCommitRound() {
-    setGame((g) => commitCurrentRound(g));
-  }
-
-  function handleAddPlayer(e) {
-    e.preventDefault();
-    if (game.players.length >= MAX_PLAYERS) return;
-    setGame((g) => addPlayerToGame(g, newPlayerName || `Joueur ${g.players.length + 1}`));
-    setNewPlayerName('');
-  }
-
   const editorData = useMemo(() => {
     if (!editorTarget) return null;
     const player = game.players.find((p) => p.id === editorTarget.playerId);
     if (!player) return null;
+    const st = standingById.get(player.id);
 
     if (editorTarget.mode === 'current') {
       const idx = game.players.findIndex((p) => p.id === player.id);
-      const standing = standings.find((s) => s.player.id === player.id);
       return {
         player,
         initialEntry: game.currentRound?.entries?.[player.id],
-        currentTotal: standing?.score ?? 0,
+        currentTotal: st?.score ?? 0,
         titleSubtitle: `Manche ${game.currentRound.number} — Saisie rapide`,
         canNext: idx >= 0 && idx < game.players.length - 1
       };
@@ -390,395 +571,359 @@ function App() {
 
     const round = game.rounds.find((r) => r.id === editorTarget.roundId);
     if (!round) return null;
-    const standing = standings.find((s) => s.player.id === player.id);
-    const oldEntryPts = computeEntryPoints(round.entries?.[player.id], game.multiplierMode).total;
+    const oldPts = computeEntryPoints(round.entries?.[player.id], game.multiplierMode).total;
     return {
       player,
       initialEntry: round.entries?.[player.id],
-      currentTotal: (standing?.score ?? 0) - oldEntryPts,
+      currentTotal: (st?.score ?? 0) - oldPts,
       titleSubtitle: `Correction — Manche ${round.number}`,
       canNext: false
     };
-  }, [editorTarget, game, standings]);
+  }, [editorTarget, game, standingById]);
+
+  if (view === 'setup') {
+    return (
+      <SetupScreen
+        initialGame={game}
+        canResume={canResume}
+        onStart={(config) => {
+          setGame(createInitialGame(config));
+          setView('play');
+        }}
+        onResume={() => setView('play')}
+      />
+    );
+  }
 
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="brand">
-          <img src="./logo.svg" alt="" className="brand-logo" />
-          <div className="brand-text">
-            <h1 className="brand-title">Extra Roll Score</h1>
-            <div className="brand-meta">
-              <span className="pill tabular">Manche {game.currentRound.number}</span>
-              <span className="pill pill-gold tabular">Objectif {game.targetScore} pts</span>
-            </div>
-          </div>
-        </div>
-        <div className="header-actions">
+    <>
+      {/* Bandeau supérieur crème officiel */}
+      <header className="topbar">
+        <div className="topbar-inner">
           <button
             type="button"
-            className="icon-btn"
-            disabled={!game.history || game.history.length === 0}
-            onClick={() => setGame((g) => undoLastAction(g))}
-            title="Annuler la dernière action"
+            className="topbar-btn"
+            onClick={() => setView('setup')}
+            title="Configuration des joueurs"
+            aria-label="Configuration des joueurs"
           >
-            ↶
+            ←
           </button>
+
+          <button
+            type="button"
+            className="objective-pill tabular"
+            onClick={() => setView((v) => (v === 'settings' ? 'play' : 'settings'))}
+            title="Réglages et objectif"
+          >
+            <span>Objectif : {game.targetScore}</span>
+            <EggIcon size={17} />
+          </button>
+
+          <div className="topbar-right">
+            <button
+              type="button"
+              className="topbar-btn"
+              disabled={!game.history || game.history.length === 0}
+              onClick={() => setGame((g) => undoLastAction(g))}
+              title="Annuler la dernière action"
+              aria-label="Annuler"
+            >
+              ↶
+            </button>
+            <button
+              type="button"
+              className={`topbar-btn ${view === 'history' ? 'active' : ''}`}
+              onClick={() => setView((v) => (v === 'history' ? 'play' : 'history'))}
+            >
+              {view === 'history' ? 'PARTIE' : `M${game.rounds.length}`}
+            </button>
+          </div>
         </div>
       </header>
 
-      <nav className="tabs" aria-label="Navigation principale">
-        <button
-          type="button"
-          className={`tab-btn ${tab === 'play' ? 'active' : ''}`}
-          onClick={() => setTab('play')}
-        >
-          🎲 Partie
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${tab === 'history' ? 'active' : ''}`}
-          onClick={() => setTab('history')}
-        >
-          📋 Manches ({game.rounds.length})
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${tab === 'settings' ? 'active' : ''}`}
-          onClick={() => setTab('settings')}
-        >
-          ⚙️ Réglages
-        </button>
-      </nav>
-
-      {/* Winner Banner */}
-      {winInfo.hasWinner && !game.continueAfterWin && (
-        <section className="winner-card" aria-live="polite">
-          <div className="winner-header">
+      <div className="app-shell">
+        {/* Bandeau de victoire */}
+        {winInfo.hasWinner && !game.continueAfterWin && (
+          <section className="winner-card" aria-live="polite">
             <div>
               <h2 className="winner-title">
-                🏆 {winInfo.winners.length > 1 ? 'Égalité en tête !' : `${winInfo.winners[0].player.name} remporte la partie !`}
+                🏆{' '}
+                {winInfo.winners.length > 1
+                  ? 'Égalité en tête !'
+                  : `${winInfo.winners[0].player.name} remporte la partie !`}
               </h2>
               <p className="winner-sub tabular">
-                {winInfo.winners.map((w) => `${w.player.avatar} ${w.player.name}`).join(' & ')} — {winInfo.topScore} points (objectif {game.targetScore})
+                {winInfo.winners.map((w) => w.player.name).join(' & ')} — {winInfo.topScore} œufs
               </p>
             </div>
-          </div>
-          <div className="winner-actions">
-            <button
-              type="button"
-              className="primary-btn"
-              style={{ height: 42, fontSize: '0.9rem' }}
-              onClick={() => setGame((g) => resetGameScores(g))}
-            >
-              🔄 Nouvelle partie
-            </button>
-            <button
-              type="button"
-              className="secondary-btn"
-              style={{ height: 42 }}
-              onClick={() => setGame((g) => ({ ...g, continueAfterWin: true }))}
-            >
-              Continuer
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* TAB: PLAY */}
-      {tab === 'play' && (
-        <main className="players-list">
-          {standings.map(({ player, score, currentEntry, currentPoints, progress, rank, reachedTarget }) => {
-            const hasPending = currentPoints.total > 0 || currentEntry.eliminated;
-            return (
-              <article
-                key={player.id}
-                className={`player-card ${reachedTarget ? 'has-winner' : ''}`}
+            <div className="winner-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ height: 40 }}
+                onClick={() => setGame((g) => resetGameScores(g))}
               >
-                <div className="player-row">
+                Nouvelle partie
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ height: 40 }}
+                onClick={() => setGame((g) => ({ ...g, continueAfterWin: true }))}
+              >
+                Continuer
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* VUE PARTIE : Grille 2 colonnes de cartes crème à bord blanc */}
+        {view === 'play' && (
+          <main className="players-grid">
+            {game.players.map((player) => {
+              const st = standingById.get(player.id);
+              const score = st?.score ?? 0;
+              const rank = st?.rank ?? 1;
+              const currentEntry = st?.currentEntry ?? normalizeEntry({});
+              const currentPoints = st?.currentPoints ?? computeEntryPoints(currentEntry, game.multiplierMode);
+              const reachedTarget = st?.reachedTarget ?? false;
+              const hasPending = currentPoints.total > 0 || currentEntry.eliminated;
+
+              return (
+                <article
+                  key={player.id}
+                  className={`player-card ${reachedTarget ? 'has-winner' : ''}`}
+                >
+                  <span className={`rank-pill tabular ${rank === 1 && score > 0 ? 'first' : ''}`}>
+                    {formatOrdinal(rank)}
+                  </span>
+
+                  <h2 className="player-card-name" style={{ color: player.color }}>
+                    {player.name}
+                  </h2>
+
                   <button
                     type="button"
-                    className="player-main"
+                    className="score-pill-btn"
                     onClick={() => setEditorTarget({ mode: 'current', playerId: player.id })}
+                    aria-label={`Saisir les points de ${player.name} (score actuel ${score})`}
                   >
-                    <span className="player-avatar" style={{ background: player.color + '24' }}>
-                      {player.avatar}
-                      <span className={`rank-badge tabular ${rank === 1 && score > 0 ? 'first' : ''}`}>
-                        {rank === 1 && score > 0 ? '👑' : rank}
-                      </span>
-                    </span>
-                    <div className="player-info">
-                      <div className="player-name">{player.name}</div>
-                      <div className="player-round-status">
-                        {!hasPending && (
-                          <span className="pill" style={{ opacity: 0.72 }}>
-                            Toucher pour saisir
+                    <span className="score-pill-value tabular">{score}</span>
+                    <EggIcon size={24} golden={currentEntry.goldenEggs > 0 && !currentEntry.eliminated} />
+                  </button>
+
+                  <div className="pending-strip">
+                    {!hasPending && (
+                      <span className="mini-badge hint">Manche {game.currentRound.number}</span>
+                    )}
+                    {currentEntry.eliminated && (
+                      <span className="mini-badge eliminated">💥 Éliminé</span>
+                    )}
+                    {currentPoints.total > 0 && (
+                      <span className="mini-badge pending tabular">+{currentPoints.total}</span>
+                    )}
+                    {!currentEntry.eliminated && currentEntry.goldenEggs > 0 && (
+                      <span className="mini-badge gold tabular">×{currentPoints.multiplier}</span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="plus10-btn tabular"
+                    onClick={() => handleQuickElimination(player.id)}
+                    title={`Prime d'élimination +${ELIMINATION_BONUS} pour ${player.name}`}
+                  >
+                    +{ELIMINATION_BONUS}
+                  </button>
+                </article>
+              );
+            })}
+          </main>
+        )}
+
+        {/* VUE HISTORIQUE DES MANCHES (Correction rapide) */}
+        {view === 'history' && (
+          <section className="panel-card">
+            <div className="section-label" style={{ marginBottom: 0 }}>
+              <span>Historique des manches ({game.rounds.length})</span>
+              <button
+                type="button"
+                className="topbar-btn"
+                style={{ height: 32 }}
+                onClick={() => setView('play')}
+              >
+                Retour
+              </button>
+            </div>
+            <p className="history-hint">
+              Touchez un score pour corriger les œufs, un œuf d’or ou une prime +10.
+            </p>
+            {game.rounds.length === 0 ? (
+              <div className="empty-state">
+                Aucune manche validée pour l’instant.
+              </div>
+            ) : (
+              [...game.rounds].reverse().map((round) => (
+                <div key={round.id} className="round-block">
+                  <div className="round-block-head">
+                    <strong>Manche {round.number}</strong>
+                    <button
+                      type="button"
+                      className="topbar-btn"
+                      style={{ height: 30, fontSize: '0.75rem' }}
+                      onClick={() => setGame((g) => deletePastRound(g, round.id))}
+                    >
+                      Supprimer
+                    </button>
+                  </div>
+                  <div className="round-cells">
+                    {game.players.map((player) => {
+                      const entry = normalizeEntry(round.entries?.[player.id]);
+                      const pts = computeEntryPoints(entry, game.multiplierMode);
+                      return (
+                        <button
+                          key={player.id}
+                          type="button"
+                          className="round-cell-btn"
+                          onClick={() =>
+                            setEditorTarget({
+                              mode: 'past',
+                              roundId: round.id,
+                              playerId: player.id
+                            })
+                          }
+                        >
+                          <span className="round-cell-name" style={{ color: player.color }}>
+                            {player.name}
                           </span>
-                        )}
-                        {currentEntry.eliminated && (
-                          <span className="pill pill-danger">💥 Éliminé</span>
-                        )}
-                        {!currentEntry.eliminated && currentEntry.eggs > 0 && (
-                          <span className="pill pill-safe tabular">
-                            🥚 {currentEntry.eggs}
+                          <span className="round-cell-score tabular">+{pts.total}</span>
+                          <span className="round-cell-detail tabular">
+                            {entry.eliminated
+                              ? `Éliminé${entry.eliminations ? ` +${pts.bonusPoints}` : ''}`
+                              : `${entry.eggs} œufs${pts.multiplier > 1 ? ` ×${pts.multiplier}` : ''}${entry.eliminations ? ` +${pts.bonusPoints}` : ''}`}
                           </span>
-                        )}
-                        {!currentEntry.eliminated && currentEntry.goldenEggs > 0 && (
-                          <span className="pill pill-gold tabular">
-                            ✨ ×{currentPoints.multiplier}
-                          </span>
-                        )}
-                        {currentEntry.eliminations > 0 && (
-                          <span className="pill tabular">
-                            🎯 +{currentPoints.bonusPoints}
-                          </span>
-                        )}
-                      </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+          </section>
+        )}
+
+        {/* VUE RÉGLAGES */}
+        {view === 'settings' && (
+          <section className="panel-card">
+            <div className="section-label" style={{ marginBottom: 0 }}>
+              <span>Réglages de la partie</span>
+              <button
+                type="button"
+                className="topbar-btn"
+                style={{ height: 32 }}
+                onClick={() => setView('play')}
+              >
+                Fermer
+              </button>
+            </div>
+
+            <div>
+              <div className="section-label">
+                <span>Objectif de victoire</span>
+                <span className="tabular">{game.targetScore} œufs</span>
+              </div>
+              <div className="preset-row">
+                {TARGET_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={`preset-btn tabular ${game.targetScore === preset ? 'active' : ''}`}
+                    onClick={() => setGame((g) => updateGameSettings(g, { targetScore: preset }))}
+                  >
+                    {preset}
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="10"
+                  max="9999"
+                  className="settings-input tabular"
+                  style={{ width: 90, height: 38 }}
+                  value={game.targetScore}
+                  onChange={(e) =>
+                    setGame((g) =>
+                      updateGameSettings(g, { targetScore: clampInt(e.target.value, 10, 9999) })
+                    )
+                  }
+                  aria-label="Objectif personnalisé"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="section-label">
+                <span>Règle des Œufs d’or</span>
+              </div>
+              <div className="theme-list">
+                {Object.values(MULTIPLIER_MODES).map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    className={`theme-option ${game.multiplierMode === mode.id ? 'active' : ''}`}
+                    onClick={() => setGame((g) => updateGameSettings(g, { multiplierMode: mode.id }))}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 900 }}>{mode.label}</div>
+                      <div style={{ fontSize: '0.78rem', opacity: 0.85 }}>{mode.description}</div>
                     </div>
                   </button>
-
-                  <div className="player-score-col">
-                    <button
-                      type="button"
-                      className="quick-elim-btn tabular"
-                      onClick={() => handleQuickElimination(player.id)}
-                      title={`Ajouter +${ELIMINATION_BONUS} pts (prime d'élimination) à ${player.name}`}
-                    >
-                      🎯 +{ELIMINATION_BONUS}
-                    </button>
-                    <button
-                      type="button"
-                      className="score-total"
-                      style={{ background: 'transparent', border: 'none', padding: 0 }}
-                      onClick={() => setEditorTarget({ mode: 'current', playerId: player.id })}
-                    >
-                      <span className="score-number tabular">{score}</span>
-                      <span className="score-preview tabular">
-                        {currentPoints.total > 0 ? `+${currentPoints.total} → ${score + currentPoints.total}` : `/ ${game.targetScore}`}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="progress-track" aria-hidden="true">
-                  <div
-                    className="progress-fill"
-                    style={{
-                      width: `${progress}%`,
-                      background: reachedTarget ? 'var(--gold)' : player.color
-                    }}
-                  />
-                </div>
-              </article>
-            );
-          })}
-        </main>
-      )}
-
-      {/* TAB: HISTORY */}
-      {tab === 'history' && (
-        <section className="panel-card">
-          <p className="history-hint">
-            Touchez n’importe quel score ci-dessous pour corriger les œufs, un œuf d’or ou une prime +10.
-          </p>
-          {game.rounds.length === 0 ? (
-            <div className="empty-state">
-              Aucune manche clôturée pour le moment.<br />
-              Saisissez les points dans l’onglet <strong>Partie</strong> puis validez la manche.
+                ))}
+              </div>
             </div>
-          ) : (
-            [...game.rounds].reverse().map((round) => (
-              <div key={round.id} className="round-block">
-                <div className="round-block-head">
-                  <strong>Manche {round.number}</strong>
+
+            <div>
+              <div className="section-label">
+                <span>Thème visuel</span>
+              </div>
+              <div className="theme-list">
+                {THEMES.map((t) => (
                   <button
+                    key={t.id}
                     type="button"
-                    className="icon-btn"
-                    style={{ height: 30, fontSize: '0.76rem' }}
-                    onClick={() => setGame((g) => deletePastRound(g, round.id))}
+                    className={`theme-option ${themeId === t.id ? 'active' : ''}`}
+                    onClick={() => setThemeId(t.id)}
                   >
-                    Supprimer
+                    <div>
+                      <div style={{ fontWeight: 900 }}>{t.name}</div>
+                      <div style={{ fontSize: '0.78rem', opacity: 0.85 }}>{t.description}</div>
+                    </div>
+                    <span className="theme-swatch" style={{ background: t.themeColor }} />
                   </button>
-                </div>
-                <div className="round-cells">
-                  {game.players.map((player) => {
-                    const entry = normalizeEntry(round.entries?.[player.id]);
-                    const pts = computeEntryPoints(entry, game.multiplierMode);
-                    return (
-                      <button
-                        key={player.id}
-                        type="button"
-                        className="round-cell-btn"
-                        onClick={() =>
-                          setEditorTarget({
-                            mode: 'past',
-                            roundId: round.id,
-                            playerId: player.id
-                          })
-                        }
-                      >
-                        <span className="round-cell-name">
-                          {player.avatar} {player.name}
-                        </span>
-                        <span className="round-cell-score tabular">+{pts.total}</span>
-                        <span className="round-cell-detail tabular">
-                          {entry.eliminated
-                            ? `💥 Éliminé${entry.eliminations ? ` +${pts.bonusPoints}` : ''}`
-                            : `${entry.eggs}🥚${pts.multiplier > 1 ? ` ×${pts.multiplier}` : ''}${entry.eliminations ? ` +${pts.bonusPoints}` : ''}`}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                ))}
               </div>
-            ))
-          )}
-        </section>
-      )}
-
-      {/* TAB: SETTINGS */}
-      {tab === 'settings' && (
-        <section className="players-list">
-          {/* Objectif & règle multiplicateur */}
-          <div className="panel-card">
-            <div className="section-label" style={{ marginBottom: 0 }}>
-              <span>🏆 Objectif de victoire</span>
-              <span className="tabular">{game.targetScore} pts</span>
-            </div>
-            <div className="preset-row">
-              {TARGET_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  className={`preset-btn tabular ${game.targetScore === preset ? 'active' : ''}`}
-                  onClick={() => setGame((g) => updateGameSettings(g, { targetScore: preset }))}
-                >
-                  {preset} pts
-                </button>
-              ))}
-              <input
-                type="number"
-                inputMode="numeric"
-                min="10"
-                max="9999"
-                className="settings-input tabular"
-                style={{ width: 92, height: 38 }}
-                value={game.targetScore}
-                onChange={(e) =>
-                  setGame((g) =>
-                    updateGameSettings(g, { targetScore: clampInt(e.target.value, 10, 9999) })
-                  )
-                }
-                aria-label="Objectif personnalisé"
-              />
             </div>
 
-            <div className="section-label" style={{ marginBottom: 0, marginTop: 4 }}>
-              <span>✨ Règle des Œufs d’or</span>
-            </div>
-            <div className="theme-list">
-              {Object.values(MULTIPLIER_MODES).map((mode) => (
-                <button
-                  key={mode.id}
-                  type="button"
-                  className={`theme-option ${game.multiplierMode === mode.id ? 'active' : ''}`}
-                  onClick={() => setGame((g) => updateGameSettings(g, { multiplierMode: mode.id }))}
-                >
-                  <div>
-                    <div style={{ fontWeight: 900 }}>{mode.label}</div>
-                    <div style={{ fontSize: '0.78rem', opacity: 0.85 }}>{mode.description}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Joueurs */}
-          <div className="panel-card">
-            <div className="section-label" style={{ marginBottom: 0 }}>
-              <span>👥 Joueurs ({game.players.length}/{MAX_PLAYERS})</span>
-            </div>
-            {game.players.map((player) => (
-              <div key={player.id} className="roster-item">
-                <span style={{ fontSize: '1.25rem' }}>{player.avatar}</span>
-                <input
-                  type="text"
-                  className="settings-input"
-                  value={player.name}
-                  maxLength={24}
-                  onChange={(e) => setGame((g) => renamePlayer(g, player.id, e.target.value))}
-                  aria-label={`Nom du joueur ${player.name}`}
-                />
-                <button
-                  type="button"
-                  className="icon-btn"
-                  disabled={game.players.length <= MIN_PLAYERS}
-                  onClick={() => setGame((g) => removePlayerFromGame(g, player.id))}
-                  aria-label={`Supprimer ${player.name}`}
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-            {game.players.length < MAX_PLAYERS && (
-              <form className="roster-item" onSubmit={handleAddPlayer}>
-                <input
-                  type="text"
-                  className="settings-input"
-                  placeholder="Ajouter un joueur…"
-                  maxLength={24}
-                  value={newPlayerName}
-                  onChange={(e) => setNewPlayerName(e.target.value)}
-                />
-                <button type="submit" className="secondary-btn" style={{ height: 42 }}>
-                  + Ajouter
-                </button>
-              </form>
-            )}
-          </div>
-
-          {/* Thèmes */}
-          <div className="panel-card">
-            <div className="section-label" style={{ marginBottom: 0 }}>
-              <span>🎨 Thème visuel</span>
-            </div>
-            <div className="theme-list">
-              {THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={`theme-option ${themeId === t.id ? 'active' : ''}`}
-                  onClick={() => setThemeId(t.id)}
-                >
-                  <div>
-                    <div style={{ fontWeight: 900 }}>{t.name}</div>
-                    <div style={{ fontSize: '0.78rem', opacity: 0.85 }}>{t.description}</div>
-                  </div>
-                  <span className="theme-swatch" style={{ background: t.themeColor }} />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Actions partie & Confidentialité */}
-          <div className="panel-card">
             <button
               type="button"
-              className="primary-btn"
+              className="btn-primary"
               onClick={() => {
                 setGame((g) => resetGameScores(g));
-                setTab('play');
+                setView('play');
               }}
             >
-              🔄 Nouvelle partie (scores à 0)
+              🔄 Remettre les scores à 0
             </button>
+
             <button
               type="button"
-              className="secondary-btn"
+              className="btn-secondary"
               onClick={() => setShowPrivacyInline((v) => !v)}
             >
               🔒 {showPrivacyInline ? 'Masquer la confidentialité' : 'Politique de confidentialité (hors ligne)'}
             </button>
+
             {showPrivacyInline && (
               <div
                 className="privacy-box"
@@ -787,35 +932,35 @@ function App() {
                 }}
               />
             )}
+
             <a
               href="./privacy.html"
               target="_blank"
               rel="noreferrer"
               style={{ fontSize: '0.82rem', fontWeight: 800, textAlign: 'center', color: 'var(--muted)' }}
             >
-              Ouvrir la page privacy.html
+              Ouvrir privacy.html
             </a>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
+      </div>
 
-      {/* Floating Round Commit Bar */}
-      {tab === 'play' && (
+      {/* Bouton splash jaune en bas pour valider la manche */}
+      {view === 'play' && roundHasData && (
         <div className="bottom-bar">
           <div className="bottom-bar-inner">
             <button
               type="button"
-              className="primary-btn"
-              disabled={!roundHasData}
-              onClick={handleCommitRound}
+              className="splash-cta"
+              onClick={() => setGame((g) => commitCurrentRound(g))}
             >
-              ✅ Valider la manche {game.currentRound.number}
+              VALIDER MANCHE {game.currentRound.number}
             </button>
           </div>
         </div>
       )}
 
-      {/* Score Editor Sheet */}
+      {/* Tiroir de saisie rapide / correction */}
       {editorData && (
         <ScoreEditorSheet
           player={editorData.player}
@@ -829,7 +974,7 @@ function App() {
           onClose={() => setEditorTarget(null)}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -837,7 +982,7 @@ function App() {
 if ('serviceWorker' in navigator && !isNativeAndroid()) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {
-      // ignore registration error in dev/unsupported contexts
+      // ignore
     });
   });
 }

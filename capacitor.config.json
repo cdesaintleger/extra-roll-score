@@ -3,6 +3,6 @@
   "appName": "Extra Roll Score",
   "webDir": "dist",
   "android": {
-    "backgroundColor": "#FFC72C"
+    "backgroundColor": "#E83635"
   }
 }
