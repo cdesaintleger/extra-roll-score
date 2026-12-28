@@ -17,6 +17,7 @@ import {
   deletePastRound,
   detectWinners,
   formatEntryBreakdown,
+  getProximityState,
   getRiskTone,
   getStandings,
   hasCurrentRoundActivity,
@@ -768,15 +769,32 @@ function App() {
               const currentPoints = st?.currentPoints ?? computeEntryPoints(currentEntry, game.multiplierMode);
               const reachedTarget = st?.reachedTarget ?? false;
               const hasPending = currentPoints.total > 0 || currentEntry.eliminated;
+              const proximity = getProximityState(score, game.targetScore);
+              const proximityClass =
+                proximity.level === 'winner'
+                  ? 'has-winner'
+                  : proximity.level === 'hot'
+                    ? 'proximity-hot'
+                    : proximity.level === 'warm'
+                      ? 'proximity-warm'
+                      : '';
 
               return (
                 <article
                   key={player.id}
-                  className={`player-card ${reachedTarget ? 'has-winner' : ''}`}
+                  className={`player-card ${proximityClass}`}
                 >
-                  <span className={`rank-pill tabular ${rank === 1 && score > 0 ? 'first' : ''}`}>
-                    {formatOrdinal(rank)}
-                  </span>
+                  <div className="card-top-row">
+                    <span className={`rank-pill tabular ${rank === 1 && score > 0 ? 'first' : ''}`}>
+                      {formatOrdinal(rank)}
+                    </span>
+                    {proximity.level !== 'normal' && (
+                      <span className={`proximity-pill tabular ${proximity.level}`}>
+                        {proximity.emoji}{' '}
+                        {proximity.level === 'winner' ? 'Gagné' : `-${proximity.remaining}`}
+                      </span>
+                    )}
+                  </div>
 
                   <h2 className="player-card-name" style={{ color: player.color }}>
                     {player.name}
@@ -1089,8 +1107,16 @@ function App() {
                 const nextWin = detectWinners(nextGame);
                 if (nextWin.hasWinner && !game.continueAfterWin) {
                   playVictoryRooster({ enabled: soundEnabled });
+                  navigator.vibrate?.([80, 40, 120]);
                 } else {
                   playRoundEndRooster({ enabled: soundEnabled });
+                  const nextStandings = getStandings(nextGame, { includeCurrentRound: false });
+                  const anyHot = nextStandings.some(
+                    (s) => getProximityState(s.score, nextGame.targetScore).level === 'hot'
+                  );
+                  if (anyHot) {
+                    navigator.vibrate?.([40, 30, 40]);
+                  }
                 }
                 setGame(nextGame);
               }}

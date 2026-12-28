@@ -11,6 +11,7 @@ import {
   deletePastRound,
   detectWinners,
   formatEntryBreakdown,
+  getProximityState,
   getStandings,
   hasCurrentRoundActivity,
   removePlayerFromGame,
@@ -135,4 +136,24 @@ test('player management and resetGameScores preserve player roster', () => {
 
   game = removePlayerFromGame(game, game.players[2].id);
   assert.equal(game.players.length, 2);
+});
+
+test('getProximityState classifies normal, warm, hot, and winner thresholds', () => {
+  assert.equal(getProximityState(40, 100).level, 'normal');
+  assert.equal(getProximityState(69, 100).level, 'normal');
+
+  const warm = getProximityState(75, 100);
+  assert.equal(warm.level, 'warm');
+  assert.equal(warm.remaining, 25);
+  assert.equal(warm.emoji, '😮');
+
+  const hot = getProximityState(92, 100);
+  assert.equal(hot.level, 'hot');
+  assert.equal(hot.remaining, 8);
+  assert.equal(hot.emoji, '🔥');
+
+  const win = getProximityState(105, 100);
+  assert.equal(win.level, 'winner');
+  assert.equal(win.remaining, 0);
+  assert.equal(win.emoji, '🏆');
 });

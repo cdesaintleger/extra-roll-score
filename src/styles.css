@@ -391,8 +391,114 @@ button {
 }
 
 .player-card.has-winner {
-  background: var(--gold-surface);
+  background: linear-gradient(180deg, #FFF7CC 0%, #FFE57F 100%);
   border-color: var(--splash-yellow);
+  box-shadow: 0 4px 0 #14245C, 0 0 18px rgba(255, 225, 53, 0.75);
+}
+
+/* Proximité 70-84% : ça chauffe ! */
+.player-card.proximity-warm {
+  background: linear-gradient(180deg, #FFF6D6 0%, #FFE8A3 100%);
+  border-color: #FFE135;
+  animation: cardWarmPulse 2.4s ease-in-out infinite;
+}
+
+/* Proximité 85-99% : dernière ligne droite — tension & vibration ! */
+.player-card.proximity-hot {
+  background: linear-gradient(180deg, #FFECD1 0%, #FFC98B 100%);
+  border-color: #FF6D00;
+  box-shadow: 0 4px 0 #14245C, 0 0 16px rgba(255, 109, 0, 0.55);
+  animation: cardTensionShake 1.7s ease-in-out infinite;
+}
+
+:root[data-theme='nuit-marine'] .player-card.proximity-warm {
+  background: linear-gradient(180deg, #2C3768 0%, #443B22 100%);
+  border-color: #FFE135;
+}
+
+:root[data-theme='nuit-marine'] .player-card.proximity-hot {
+  background: linear-gradient(180deg, #3D2842 0%, #5B2922 100%);
+  border-color: #FF6D00;
+}
+
+:root[data-theme='nuit-marine'] .player-card.has-winner {
+  background: linear-gradient(180deg, #4B3D16 0%, #6A5314 100%);
+  border-color: #FFE135;
+}
+
+.card-top-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.proximity-pill {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.proximity-pill.warm {
+  background: #FFE135;
+  color: #14245C;
+  border: 1.5px solid #14245C;
+}
+
+.proximity-pill.hot {
+  background: #E83635;
+  color: #FFFFFF;
+  border: 1.5px solid #14245C;
+}
+
+.proximity-pill.winner {
+  background: #FFE135;
+  color: #14245C;
+  border: 1.5px solid #14245C;
+}
+
+@keyframes cardWarmPulse {
+  0%, 100% {
+    box-shadow: 0 4px 0 #14245C, 0 0 0 rgba(255, 225, 53, 0);
+  }
+  50% {
+    box-shadow: 0 4px 0 #14245C, 0 0 14px rgba(255, 225, 53, 0.7);
+  }
+}
+
+@keyframes cardTensionShake {
+  0%, 72%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  76% {
+    transform: translate3d(-2px, 0, 0) rotate(-0.9deg);
+  }
+  80% {
+    transform: translate3d(2px, 0, 0) rotate(0.9deg);
+  }
+  84% {
+    transform: translate3d(-2px, 0, 0) rotate(-0.7deg);
+  }
+  88% {
+    transform: translate3d(2px, 0, 0) rotate(0.7deg);
+  }
+  92% {
+    transform: translate3d(-1px, 0, 0) rotate(-0.3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-card.proximity-warm,
+  .player-card.proximity-hot {
+    animation: none;
+  }
 }
 
 .rank-pill {

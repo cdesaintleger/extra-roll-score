@@ -387,6 +387,23 @@ export function hasCurrentRoundActivity(game) {
   });
 }
 
+export function getProximityState(score, targetScore = DEFAULT_TARGET_SCORE) {
+  const safeTarget = Math.max(1, targetScore);
+  const remaining = Math.max(0, safeTarget - score);
+  const ratio = score / safeTarget;
+
+  if (score >= safeTarget) {
+    return { level: 'winner', remaining: 0, ratio: 1, emoji: '🏆', label: 'Objectif atteint !' };
+  }
+  if (ratio >= 0.85) {
+    return { level: 'hot', remaining, ratio, emoji: '🔥', label: `Plus que ${remaining}` };
+  }
+  if (ratio >= 0.7) {
+    return { level: 'warm', remaining, ratio, emoji: '😮', label: `-${remaining}` };
+  }
+  return { level: 'normal', remaining, ratio, emoji: '', label: '' };
+}
+
 export function getRiskTone(points) {
   if (points >= 30) return 'danger';
   if (points >= 15) return 'warm';
