@@ -1,10 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Extra Roll Score">
-  <!-- Fond rouge vif facetté -->
-  <rect x="0" y="0" width="512" height="512" rx="112" fill="#E83635" />
-  <polygon points="0,0 240,0 140,210 0,150" fill="#F24B4A" opacity="0.55" />
-  <polygon points="512,0 512,260 330,170 410,0" fill="#D42625" opacity="0.5" />
-  <polygon points="0,340 190,290 260,512 0,512" fill="#D42625" opacity="0.45" />
-  <polygon points="512,310 512,512 280,512 370,290" fill="#F24B4A" opacity="0.45" />
+  <defs>
+    <clipPath id="roundedCard">
+      <rect x="0" y="0" width="512" height="512" rx="112" />
+    </clipPath>
+  </defs>
+
+  <!-- Fond rouge vif facetté proprement découpé aux coins arrondis -->
+  <g clip-path="url(#roundedCard)">
+    <rect x="0" y="0" width="512" height="512" fill="#E83635" />
+    <polygon points="0,0 240,0 140,210 0,150" fill="#F24B4A" opacity="0.55" />
+    <polygon points="512,0 512,260 330,170 410,0" fill="#D42625" opacity="0.5" />
+    <polygon points="0,340 190,290 260,512 0,512" fill="#D42625" opacity="0.45" />
+    <polygon points="512,310 512,512 280,512 370,290" fill="#F24B4A" opacity="0.45" />
+  </g>
 
   <!-- Splash jaune vif dentelé -->
   <polygon

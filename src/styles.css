@@ -127,17 +127,17 @@ button {
    APP CONTAINER
    ========================================================= */
 .app-shell {
-  min-height: calc(100dvh - 64px);
+  min-height: calc(100dvh - 60px);
   max-width: 560px;
   margin: 0 auto;
   padding:
-    14px
-    calc(var(--app-right) + 14px)
-    calc(var(--app-bottom) + 96px)
-    calc(var(--app-left) + 14px);
+    10px
+    calc(var(--app-right) + 12px)
+    calc(var(--app-bottom) + 84px)
+    calc(var(--app-left) + 12px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 /* =========================================================
@@ -148,27 +148,27 @@ button {
   max-width: 520px;
   margin: 0 auto;
   padding:
-    calc(var(--app-top) + 18px)
-    calc(var(--app-right) + 18px)
-    calc(var(--app-bottom) + 28px)
-    calc(var(--app-left) + 18px);
+    calc(var(--app-top) + 14px)
+    calc(var(--app-right) + 16px)
+    calc(var(--app-bottom) + 22px)
+    calc(var(--app-left) + 16px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 18px;
+  gap: 14px;
 }
 
 .setup-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .setup-logo {
-  width: 196px;
+  width: 186px;
   height: auto;
-  filter: drop-shadow(0 4px 0 rgba(20, 36, 92, 0.25));
+  display: block;
 }
 
 .setup-heading {
@@ -193,12 +193,12 @@ button {
 .count-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 
 .count-tile {
-  aspect-ratio: 1 / 1;
-  border-radius: 16px;
+  aspect-ratio: 1.12 / 1;
+  border-radius: 15px;
   border: 2px solid var(--navy);
   background: #FFFFFF;
   box-shadow: var(--shadow-navy);
@@ -237,14 +237,14 @@ button {
 }
 
 .setup-name-input {
-  height: 46px;
+  height: 42px;
   width: 100%;
-  padding: 0 14px;
-  border-radius: 14px;
+  padding: 0 12px;
+  border-radius: 13px;
   border: 2px solid var(--navy);
   background: #FFFFFF;
   color: #14245C;
-  font-size: 0.98rem;
+  font-size: 0.94rem;
   font-weight: 800;
   box-shadow: var(--shadow-navy);
   outline: none;
@@ -362,24 +362,24 @@ button {
 }
 
 /* =========================================================
-   PLAYER CARDS GRID (fidèle à la capture 2 : grille 2 colonnes)
+   PLAYER CARDS GRID (compacte : 6 joueurs = 3x2 sans scroll)
    ========================================================= */
 .players-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 9px;
 }
 
 .player-card {
   background: var(--card-bg);
-  border: 6px solid var(--card-frame);
-  border-radius: 20px;
-  padding: 14px 10px 14px;
-  box-shadow: var(--shadow-navy-lg);
+  border: 4px solid var(--card-frame);
+  border-radius: 17px;
+  padding: 8px 8px 9px;
+  box-shadow: var(--shadow-navy);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
+  gap: 5px;
   position: relative;
 }
 
@@ -389,13 +389,13 @@ button {
 }
 
 .rank-pill {
-  min-width: 52px;
-  height: 26px;
-  padding: 0 11px;
+  min-width: 44px;
+  height: 22px;
+  padding: 0 9px;
   border-radius: 999px;
   background: var(--navy);
   color: var(--navy-ink);
-  font-size: 0.82rem;
+  font-size: 0.74rem;
   font-weight: 900;
   display: inline-flex;
   align-items: center;
@@ -411,9 +411,9 @@ button {
   margin: 0;
   width: 100%;
   text-align: center;
-  font-size: 1.18rem;
+  font-size: 1.02rem;
   font-weight: 900;
-  line-height: 1.15;
+  line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -421,19 +421,19 @@ button {
 
 /* Pilule blanche centrale Score + Œuf (cliquable pour saisie rapide / œufs d'or) */
 .score-pill-btn {
-  min-width: 112px;
+  min-width: 96px;
   max-width: 100%;
-  height: 50px;
-  padding: 0 14px;
-  border-radius: 15px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 13px;
   border: 2px solid var(--navy);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--shadow-navy);
+  box-shadow: var(--shadow-navy-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   transition: transform 80ms ease, box-shadow 80ms ease;
 }
 
@@ -443,14 +443,14 @@ button {
 }
 
 .score-pill-value {
-  font-size: 1.75rem;
+  font-size: 1.48rem;
   font-weight: 900;
   line-height: 1;
 }
 
 /* Indicateur compact des points en attente sur la manche (hauteur fixe -> zéro saut) */
 .pending-strip {
-  min-height: 22px;
+  min-height: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -462,9 +462,9 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 7px;
+  padding: 1px 6px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 900;
   line-height: 1.2;
 }
@@ -493,15 +493,15 @@ button {
 
 /* Bouton carré blanc +10 (prime d'élimination en 1 tap) */
 .plus10-btn {
-  width: 78px;
-  height: 48px;
-  border-radius: 14px;
+  width: 68px;
+  height: 36px;
+  border-radius: 11px;
   border: 2px solid var(--navy);
   background: var(--surface);
   color: var(--ink);
-  font-size: 1.25rem;
+  font-size: 1.08rem;
   font-weight: 900;
-  box-shadow: var(--shadow-navy);
+  box-shadow: var(--shadow-navy-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -35,6 +35,13 @@ import {
   applyThemeToDocument,
   loadSavedTheme
 } from './themes.js';
+import {
+  loadSoundEnabled,
+  playRoundEndRooster,
+  playStartRooster,
+  playVictoryRooster,
+  saveSoundEnabled
+} from './sounds.js';
 
 const GAME_STORAGE_KEY = 'extra-roll-score-game-v1';
 const TARGET_PRESETS = [50, 100, 150, 200];
@@ -155,7 +162,7 @@ function SetupScreen({ initialGame, canResume, onStart, onResume }) {
   return (
     <form className="setup-shell" onSubmit={handleStart}>
       <div className="setup-hero">
-        <img src="./logo.svg" alt="Extra Roll" className="setup-logo" />
+        <img src="./logo-hero.svg" alt="Extra Roll" className="setup-logo" />
       </div>
 
       <div>
@@ -481,8 +488,14 @@ function App() {
   const [game, setGame] = useState(initial.game);
   const [view, setView] = useState(initial.hasStarted ? 'play' : 'setup'); // 'setup' | 'play' | 'history' | 'settings'
   const [themeId, setThemeId] = useState(loadSavedTheme);
+  const [soundEnabled, setSoundEnabled] = useState(loadSoundEnabled);
   const [editorTarget, setEditorTarget] = useState(null);
   const [showPrivacyInline, setShowPrivacyInline] = useState(false);
+
+  // Persist sound preference
+  useEffect(() => {
+    saveSoundEnabled(soundEnabled);
+  }, [soundEnabled]);
 
   // Persist game locally
   useEffect(() => {
@@ -587,6 +600,7 @@ function App() {
         initialGame={game}
         canResume={canResume}
         onStart={(config) => {
+          playStartRooster({ enabled: soundEnabled });
           setGame(createInitialGame(config));
           setView('play');
         }}
@@ -710,7 +724,7 @@ function App() {
                     aria-label={`Saisir les points de ${player.name} (score actuel ${score})`}
                   >
                     <span className="score-pill-value tabular">{score}</span>
-                    <EggIcon size={24} golden={currentEntry.goldenEggs > 0 && !currentEntry.eliminated} />
+                    <EggIcon size={20} golden={currentEntry.goldenEggs > 0 && !currentEntry.eliminated} />
                   </button>
 
                   <div className="pending-strip">
@@ -885,6 +899,43 @@ function App() {
 
             <div>
               <div className="section-label">
+                <span>🐓 Effets sonores (coq)</span>
+                <span>{soundEnabled ? 'Activés' : 'Coupés'}</span>
+              </div>
+              <div className="preset-row">
+                <button
+                  type="button"
+                  className={`preset-btn ${soundEnabled ? 'active' : ''}`}
+                  onClick={() => setSoundEnabled((v) => !v)}
+                >
+                  {soundEnabled ? '🔊 Son activé' : '🔇 Son coupé'}
+                </button>
+                <button
+                  type="button"
+                  className="preset-btn"
+                  onClick={() => playStartRooster({ enabled: true })}
+                >
+                  Début
+                </button>
+                <button
+                  type="button"
+                  className="preset-btn"
+                  onClick={() => playRoundEndRooster({ enabled: true })}
+                >
+                  Manche
+                </button>
+                <button
+                  type="button"
+                  className="preset-btn"
+                  onClick={() => playVictoryRooster({ enabled: true })}
+                >
+                  Victoire
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div className="section-label">
                 <span>Thème visuel</span>
               </div>
               <div className="theme-list">
@@ -952,7 +1003,16 @@ function App() {
             <button
               type="button"
               className="splash-cta"
-              onClick={() => setGame((g) => commitCurrentRound(g))}
+              onClick={() => {
+                const nextGame = commitCurrentRound(game);
+                const nextWin = detectWinners(nextGame);
+                if (nextWin.hasWinner && !game.continueAfterWin) {
+                  playVictoryRooster({ enabled: soundEnabled });
+                } else {
+                  playRoundEndRooster({ enabled: soundEnabled });
+                }
+                setGame(nextGame);
+              }}
             >
               VALIDER MANCHE {game.currentRound.number}
             </button>
