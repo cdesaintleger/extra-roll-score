@@ -1,6 +1,8 @@
 name: Android release APK
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,8 +27,13 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Setup Android SDK
+      - name: Setup Android SDK 36
         uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK platform 36 and build-tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install dependencies
         run: npm ci
@@ -45,11 +52,7 @@ jobs:
           npm test
 
       - name: Sync Capacitor Android project
-        run: |
-          if [ ! -d "android/app/src/main/res" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
+        run: npx cap sync android
 
       - name: Ensure FLAG_KEEP_SCREEN_ON in MainActivity
         run: |
@@ -68,25 +71,26 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Decode release keystore
+      - name: Restore temporary keystore in RUNNER_TEMP
         if: steps.signing.outputs.enabled == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.EXTRAROLL_ANDROID_KEYSTORE }}
         run: |
-          echo "$KEYSTORE_B64" | base64 --decode > android/app/release.keystore
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/extra-roll-score.p12"
 
-      - name: Build signed APK and AAB
+      - name: Build signed APK, AAB and run Android unit tests
         if: steps.signing.outputs.enabled == 'true'
         env:
-          EXTRAROLL_KEYSTORE_PATH: release.keystore
+          EXTRAROLL_KEYSTORE_PATH: ${{ runner.temp }}/extra-roll-score.p12
           EXTRAROLL_KEYSTORE_PASSWORD: ${{ secrets.EXTRAROLL_ANDROID_KEY_PASSWORD }}
           EXTRAROLL_KEY_ALIAS: ${{ secrets.EXTRAROLL_ANDROID_KEY_ALIAS || 'extra-roll-score' }}
           EXTRAROLL_KEY_PASSWORD: ${{ secrets.EXTRAROLL_ANDROID_KEY_PASSWORD }}
         run: |
           cd android
-          ./gradlew assembleRelease bundleRelease
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease bundleRelease
 
-      - name: Verify release signatures & non-debuggable flag
+      - name: Verify release signatures, badging & checksums
         if: steps.signing.outputs.enabled == 'true'
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
@@ -97,20 +101,32 @@ jobs:
           cp "$APK" "$OUT_DIR/ExtraRollScore-${VERSION}.apk"
           cp "$AAB" "$OUT_DIR/ExtraRollScore-${VERSION}.aab"
 
-          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
-          "$BUILD_TOOLS/apksigner" verify --print-certs "$OUT_DIR/ExtraRollScore-${VERSION}.apk" > "$OUT_DIR/signature.txt"
-          jarsigner -verify "$OUT_DIR/ExtraRollScore-${VERSION}.aab"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          {
+            echo "=== APK apksigner verify ==="
+            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$OUT_DIR/ExtraRollScore-${VERSION}.apk"
+            echo ""
+            echo "=== AAB keytool -printcert ==="
+            keytool -printcert -jarfile "$OUT_DIR/ExtraRollScore-${VERSION}.aab"
+          } > "$OUT_DIR/signature.txt"
 
-          if "$BUILD_TOOLS/aapt" dump badging "$OUT_DIR/ExtraRollScore-${VERSION}.apk" | grep -q "application-debuggable"; then
+          jarsigner -verify "$OUT_DIR/ExtraRollScore-${VERSION}.aab" | grep -q 'jar verified'
+
+          "$BUILD_TOOLS/aapt" dump badging "$OUT_DIR/ExtraRollScore-${VERSION}.apk" > "$OUT_DIR/package-info.txt"
+          if grep -q "application-debuggable" "$OUT_DIR/package-info.txt"; then
             echo "ERROR: APK is debuggable!"
             exit 1
           fi
 
           (cd "$OUT_DIR" && sha256sum "ExtraRollScore-${VERSION}.apk" "ExtraRollScore-${VERSION}.aab" > SHA256SUMS.txt)
 
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/extra-roll-score.p12"
+
       - name: Upload signed Android release artifacts
         if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: extra-roll-score-android-${{ steps.meta.outputs.version }}
+          name: extra-roll-score-android-release
           path: release-artifacts/

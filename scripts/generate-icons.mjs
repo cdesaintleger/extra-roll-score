@@ -170,11 +170,44 @@ export function generateAllIcons() {
     { file: 'icon-512.png', size: 512, maskable: false },
     { file: 'icon-maskable-512.png', size: 512, maskable: true }
   ];
+  const outputs = [];
   for (const spec of specs) {
     const png = renderExtraRollIcon(spec.size, { maskable: spec.maskable });
-    fs.writeFileSync(path.join(publicDir, spec.file), png);
+    const outPath = path.join(publicDir, spec.file);
+    fs.writeFileSync(outPath, png);
+    outputs.push(outPath);
   }
-  return specs.map((s) => path.join(publicDir, s.file));
+
+  // Copy 512x512 icon to Google Play assets
+  const playAssetsDir = path.join(rootDir, 'docs', 'google-play', 'assets');
+  fs.mkdirSync(playAssetsDir, { recursive: true });
+  const playIcon = path.join(playAssetsDir, 'icon-512.png');
+  fs.copyFileSync(path.join(publicDir, 'icon-512.png'), playIcon);
+  outputs.push(playIcon);
+
+  // Generate native Android mipmap launcher icons if android/ res exists
+  const androidResDir = path.join(rootDir, 'android', 'app', 'src', 'main', 'res');
+  if (fs.existsSync(androidResDir)) {
+    const densities = [
+      { dir: 'mipmap-mdpi', size: 48, fgSize: 108 },
+      { dir: 'mipmap-hdpi', size: 72, fgSize: 162 },
+      { dir: 'mipmap-xhdpi', size: 96, fgSize: 216 },
+      { dir: 'mipmap-xxhdpi', size: 144, fgSize: 324 },
+      { dir: 'mipmap-xxxhdpi', size: 192, fgSize: 432 }
+    ];
+    for (const d of densities) {
+      const target = path.join(androidResDir, d.dir);
+      if (!fs.existsSync(target)) continue;
+      const launcherPng = renderExtraRollIcon(d.size, { maskable: false });
+      const fgPng = renderExtraRollIcon(d.fgSize, { maskable: true });
+      fs.writeFileSync(path.join(target, 'ic_launcher.png'), launcherPng);
+      fs.writeFileSync(path.join(target, 'ic_launcher_round.png'), launcherPng);
+      fs.writeFileSync(path.join(target, 'ic_launcher_foreground.png'), fgPng);
+      outputs.push(path.join(target, 'ic_launcher.png'));
+    }
+  }
+
+  return outputs;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
