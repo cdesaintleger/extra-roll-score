@@ -57,15 +57,26 @@ jobs:
           mkdir -p "$(dirname "$MAIN_ACTIVITY")"
           cp android-templates/MainActivity.java "$MAIN_ACTIVITY"
 
+      - name: Check signing secrets
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.EXTRAROLL_ANDROID_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Decode release keystore
-        if: ${{ secrets.EXTRAROLL_ANDROID_KEYSTORE != '' }}
+        if: steps.signing.outputs.enabled == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.EXTRAROLL_ANDROID_KEYSTORE }}
         run: |
           echo "$KEYSTORE_B64" | base64 --decode > android/app/release.keystore
 
       - name: Build signed APK and AAB
-        if: ${{ secrets.EXTRAROLL_ANDROID_KEYSTORE != '' }}
+        if: steps.signing.outputs.enabled == 'true'
         env:
           EXTRAROLL_KEYSTORE_PATH: release.keystore
           EXTRAROLL_KEYSTORE_PASSWORD: ${{ secrets.EXTRAROLL_ANDROID_KEY_PASSWORD }}
@@ -76,7 +87,7 @@ jobs:
           ./gradlew assembleRelease bundleRelease
 
       - name: Verify release signatures & non-debuggable flag
-        if: ${{ secrets.EXTRAROLL_ANDROID_KEYSTORE != '' }}
+        if: steps.signing.outputs.enabled == 'true'
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
           OUT_DIR="release-artifacts"
@@ -98,7 +109,7 @@ jobs:
           (cd "$OUT_DIR" && sha256sum "ExtraRollScore-${VERSION}.apk" "ExtraRollScore-${VERSION}.aab" > SHA256SUMS.txt)
 
       - name: Upload signed Android release artifacts
-        if: ${{ secrets.EXTRAROLL_ANDROID_KEYSTORE != '' }}
+        if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: extra-roll-score-android-${{ steps.meta.outputs.version }}
