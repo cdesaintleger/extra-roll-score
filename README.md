@@ -32,6 +32,13 @@ VITE_BASE_PATH=/ npm run build
 VITE_BASE_PATH=/ npm test
 ```
 
+## Crédits audio
+
+Les 3 chants de coq embarqués en local (`public/sounds/*.m4a`) proviennent de Wikimedia Commons :
+- `rooster-start.m4a` : issu de `File:Rooster_crowing.ogg` (CC BY-SA 4.0)
+- `rooster-round.m4a` : issu de `File:Small_rooster_crowing.ogg` (Domaine public)
+- `rooster-victory.m4a` : issu de `File:Medium_rooster_crowing.ogg` (Domaine public)
+
 ## Publication Web (GitHub Pages) & Android
 
 - **GitHub Pages** : automatique sur `main` via `.github/workflows/pages.yml`.
