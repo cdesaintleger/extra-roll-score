@@ -5,6 +5,7 @@ import './styles.css';
 import privacyHtml from './privacy-policy.html?raw';
 import {
   DEFAULT_TARGET_SCORE,
+  EGG_CARD_VALUES,
   ELIMINATION_BONUS,
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -426,7 +427,7 @@ function ScoreEditorSheet({
             </button>
           </div>
           <div className="quick-grid">
-            {[1, 2, 3, 5, 10, 15].map((n) => (
+            {EGG_CARD_VALUES.map((n) => (
               <button
                 key={n}
                 type="button"

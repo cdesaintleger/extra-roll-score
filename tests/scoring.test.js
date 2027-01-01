@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_TARGET_SCORE,
+  EGG_CARD_VALUES,
   ELIMINATION_BONUS,
   addPlayerToGame,
   commitCurrentRound,
@@ -156,4 +157,8 @@ test('getProximityState classifies normal, warm, hot, and winner thresholds', ()
   assert.equal(win.level, 'winner');
   assert.equal(win.remaining, 0);
   assert.equal(win.emoji, '🏆');
+});
+
+test('EGG_CARD_VALUES covers exact card egg values from 1 to 6', () => {
+  assert.deepEqual(EGG_CARD_VALUES, [1, 2, 3, 4, 5, 6]);
 });

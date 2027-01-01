@@ -4,7 +4,7 @@ Compteur de points rapide, **100 % local et hors ligne**, conçu pour le jeu de 
 
 ## Fonctionnalités
 
-- **Saisie rapide par joueur** : incréments `+1 / +2 / +3 / +5 / +10 / +15`, saisie directe au clavier numérique et mode **« 💥 Éliminé (0 œuf) »**.
+- **Saisie rapide par joueur** : incréments `+1 / +2 / +3 / +4 / +5 / +6` (valeurs exactes des cartes d’œufs), saisie directe au clavier numérique et mode **« 💥 Éliminé (0 œuf) »**.
 - **Gestion des Œufs d’or (multiplicateurs)** : sélection en un geste (`×1`, `×2`, `×3`, `×4`), avec choix du mode **Cumulatif** (`×2, ×3, ×4`) ou **Doublant** (`×2, ×4, ×8`) dans les réglages.
 - **Primes d’élimination (+10 pts)** : bouton raccourci `🎯 +10` directement sur la carte de chaque joueur, conservé même si le joueur est éliminé de la manche.
 - **Correction à tout moment** : historique complet des manches cliquable pour corriger n’importe quel score passé, plus bouton **Annuler (↶)**.

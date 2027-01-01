@@ -1,5 +1,6 @@
 export const DEFAULT_TARGET_SCORE = 100;
 export const ELIMINATION_BONUS = 10;
+export const EGG_CARD_VALUES = [1, 2, 3, 4, 5, 6];
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 10;
 export const MAX_GOLDEN_EGGS = 4;
