@@ -1,5 +1,19 @@
 # Notes de version — Extra Roll Score
 
+## v1.0.1 (2027-01-01)
+
+Correctif d’ergonomie sur la saisie rapide des points (**WebApp PWA** + **Android APK/AAB**).
+
+### Corrections
+- **Boutons d’œufs fidèles au jeu (`+1` à `+6`)** : remplacement des anciens boutons (`+1/+2/+3/+5/+10/+15`) par les valeurs exactes des cartes d’œufs d’Extra Roll (`+1`, `+2`, `+3`, `+4`, `+5`, `+6`).
+
+### Validation
+- Suite automatisée (`node --test` : 16 tests) et builds Web (`VITE_BASE_PATH=/extra-roll-score/`) + Android (`VITE_BASE_PATH=/`) validés.
+- Compilation signée APK/AAB (`versionCode 2`, `versionName 1.0.1`) avec la même clé historique et vérifications `apksigner` / `jarsigner` / `aapt` (non-debuggable) sur GitHub Actions.
+- *Avertissement* : les tests automatisés et la compilation CI ne remplacent pas une validation physique sur téléphone Android réel.
+
+---
+
 ## v1.0.0 (2026-12-28)
 
 Première version unifiée **WebApp (PWA hors ligne)** + **Application Android signée (`APK` + `AAB`)**.

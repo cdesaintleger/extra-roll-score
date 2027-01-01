@@ -128,10 +128,11 @@ test('Screen Wake Lock controller acquires, releases on hidden, and cleans up on
 });
 
 test('Android native configuration sets applicationId, version, and FLAG_KEEP_SCREEN_ON', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
   assert.match(gradle, /applicationId\s+"fr\.extrarollscore\.app"/);
-  assert.match(gradle, /versionCode\s+1\b/);
-  assert.match(gradle, /versionName\s+"1\.0\.0"/);
+  assert.match(gradle, /versionCode\s+[1-9]\d*\b/);
+  assert.match(gradle, new RegExp(`versionName\\s+"${pkg.version.replaceAll('.', '\\.')}"`));
 
   const mainActivity = fs.readFileSync(
     path.join(rootDir, 'android', 'app', 'src', 'main', 'java', 'fr', 'extrarollscore', 'app', 'MainActivity.java'),

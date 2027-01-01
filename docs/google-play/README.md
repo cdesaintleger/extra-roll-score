@@ -1,7 +1,7 @@
 # Dossier Google Play — Extra Roll Score
 
 - **Identifiant d’application (`applicationId`)** : `fr.extrarollscore.app`
-- **Version publiée** : `1.0.0` (`versionCode: 1`)
+- **Version publiée** : `1.0.1` (`versionCode: 2`)
 - **SDK Android** : `minSdkVersion 24`, `targetSdkVersion 36`
 - **Empreinte SHA-256 du certificat** : `97:FF:F8:F6:2E:B6:EE:07:9B:44:50:4E:8B:48:9B:2F:A6:F5:1B:9C:5F:64:2B:2D:4D:CD:98:3B:06:FD:F0:DB`
 - **Politique de confidentialité** :

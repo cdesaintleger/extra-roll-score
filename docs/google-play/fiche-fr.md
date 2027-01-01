@@ -20,6 +20,6 @@ Comptez vos points en un éclair lors de vos parties du jeu de société **Extra
 
 *Application compagnon non officielle et indépendante pour le jeu physique Extra Roll.*
 
-## Notes de version (1.0.0)
+## Notes de version (1.0.1)
 
-Première version complète : comptage rapide des œufs, œufs d’or multiplicateurs, primes +10, historique corrigeable, chants de coq, effets visuels de fin de partie et fonctionnement 100 % hors ligne.
+Boutons d’ajout rapide des œufs corrigés de +1 à +6 pour correspondre exactement aux cartes du jeu Extra Roll.
